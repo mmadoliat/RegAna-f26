@@ -1,6 +1,6 @@
 ---
 title: "Homework 6: Categorical Variables, Collinearity, Variable Selection, and Logistic Regression"
-subtitle: "Due date: December 4, 11:59 PM on D2L"
+subtitle: "Due date: December 10, **noon** (before the class) on D2L"
 editor: source
 ---
 
