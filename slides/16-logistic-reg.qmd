@@ -824,40 +824,61 @@ points(c(500, 2000, 2500), pi_new, pch = c(15, 16, 17), cex = 4,
 ::::
 
 
-## Multiple Logistic Regression Model
+## Recap: Linear vs. Logistic Regression
 
-For $i = 1, \dots, n$ and with $k$ predictors:
-  $$Y_i \mid \pi_i({\bf x}_i) \stackrel{indep}{\sim} \text{Bernoulli}(\pi_i), \quad {\bf x}_i' = (x_{i1}, \dots, x_{ik})$$
-  $$\text{logit}(\pi_i) = \ln \left( \frac{\pi_i}{1 - \pi_i} \right) = \eta_i = \beta_0+\beta_1 x_{i1} + \cdots + \beta_k x_{ik} = {\bf x}_i'\bbeta$$
+| Component | Normal Linear Regression | Bernoulli Logistic Regression |
+|:----------|:-------------------------|:------------------------------|
+| Random component | $Y_i \mid x_i \sim N(\mu_i, \sigma^2)$ | $Y_i \mid x_i \sim \text{Bernoulli}(\pi_i)$ |
+| Conditional mean | $\mu_i$ | $\pi_i$ |
+| Conditional variance | $\sigma^2$ (constant) | $\pi_i(1-\pi_i)$ (depends on $\pi_i$) |
+| Linear predictor | $\eta_i=\beta_0+\beta_1x_i$ | $\eta_i=\beta_0+\beta_1x_i$ |
+| Link function | Identity: $\mu_i = \eta_i$ | Logit: $\ln\frac{\pi_i}{1-\pi_i} = \eta_i$ |
+| Mean response function | $\mu_i=\eta_i$ | $\pi_i=\text{logistic}(\eta_i) = \frac{e^{\eta_i}}{1+e^{\eta_i}}$ |
+| Estimation | Least squares | Maximum likelihood |
 
-- The $\text{logit}(\pi_i)$ is a **link function** that *links* the linear predictor and the mean of $Y_i$.
-
+- Today: more than one predictor, comparing models (deviance), measuring classification performance, and grouped (binomial) responses.
 
 ::: notes
-- with sample size $n$ and with $k$ predictors, we have the logistic regression model like this
-- First, we have a probability distribution **Bernoulli** describing how the outcome or response data are generated. 
-  - $Y_i \mid {\bf x}_i; \pi_i \sim \text{Bern}(p_i)$, ${\bf x}_i = (x_{1,i}, \cdots, x_{k,i})$, $i = 1, \dots, n$
-- Then we have a link function, logit function, that relates the linear regression to the parameter of the outcome distribution, which is the parameter $p$, the probability of success in the Bernoulli distribution.
-- $\text{logit}(\pi_i) = \eta_i = \beta_0+\beta_1 x_{1,i} + \cdots + \beta_k x_{k,i}$
-  
+- Recap of last lecture: simple logistic regression for `default ~ balance`, odds ratios, maximum likelihood, Wald tests, and the probability curve.
+- Pacing (75 min): recap ~3 | multiple logistic & interaction scales ~15 | students/confounding ~5 | deviance & LR test ~8 | evaluation metrics, ROC/AUC, test data ~22 | binomial responses & fastener ~17 | summary ~5.
 :::
 
 
+## Multiple Logistic Regression Model
+
+For $i = 1, \dots, n$ and with $k$ predictors:
+
+::: midi
+$$Y_i \mid {\bf x}_i \stackrel{\text{indep}}{\sim} \text{Bernoulli}(\pi_i), \quad \pi_i = \pi({\bf x}_i)$$
+
+$$\text{logit}(\pi_i) = \ln\left(\frac{\pi_i}{1-\pi_i}\right) = \eta_i = \beta_0+\beta_1x_{i1}+\cdots+\beta_kx_{ik} = {\bf x}_i'\bbeta$$
+:::
+where ${\bf x}_i'=(1,x_{i1},\dots,x_{ik})$ and $\bbeta'=(\beta_0,\beta_1,\dots,\beta_k)$.
+
+- The logit function is a **link function** that links the conditional mean of $Y_i$ to the linear predictor.
+
 . . .
 
-$$\small E(Y_i) = \pi_i = \frac{\exp(\eta_i)}{1 + \exp(\eta_i)} = \frac{\exp(\beta_0+\beta_1 x_{i1} + \cdots + \beta_k x_{ik})}{1+\exp(\beta_0+\beta_1 x_{i1} + \cdots + \beta_k x_{ik})} = \frac{\exp( {\bf x}_i'\bbeta)}{1 + \exp({\bf x}_i'\bbeta )}$$
-$$\small \hat{\pi}_i = \frac{\exp(\hat{\beta}_0+\hat{\beta}_1 x_{i1} + \cdots + \hat{\beta}_k x_{ik})}{1+\exp(\hat{\beta}_0+\hat{\beta}_1 x_{i1} + \cdots + \hat{\beta}_k x_{ik})}$$
+**Conditional mean:**
 
+::: small
+$$E(Y_i \mid {\bf x}_i) = \pi_i = \frac{\exp(\eta_i)}{1+\exp(\eta_i)} = \frac{\exp({\bf x}_i'\bbeta)} {1+\exp({\bf x}_i'\bbeta)}$$
+:::
 
+**Estimated probability:**
+
+::: small
+$$\hat{\pi}_i = \frac{\exp({\bf x}_i'\hat{\bbeta})} {1+\exp({\bf x}_i'\hat{\bbeta})}$$
+:::
 
 ::: notes
--  From which we get the probability of success derived by the logistic function
-$$E(y_i) = \pi_i = \frac{\exp(\beta_0+\beta_1 x_{1,i} + \cdots + \beta_k x_{k,i})}{1+\exp(\beta_0+\beta_1 x_{1,i} + \cdots + \beta_k x_{k,i})}$$
-or the predicted probability is the one that replaces $\beta$ with estimates $b$.
-$$\hat{\pi}_i = \frac{\exp(\hat{\beta}_0+\hat{\beta}_1 x_{1,i} + \cdots + \hat{\beta}_k x_{k,i})}{1+\exp(\hat{\beta}_0+\hat{\beta}_1 x_{1,i} + \cdots + \hat{\beta}_k x_{k,i})}$$
-
-In general, if $E(Y_i) = \mu_i$, $g(\mu_i) = \eta_i = {\bf x}_i'\bbeta$, $\mu_i= g^{-1}(\eta_i) = g^{-1}({\bf x}_i'\bbeta)$. Here $\mu_i = \pi_i$, $g(\cdot) = \text{logit}(\cdot)$.
-
+- The Bernoulli distribution describes the conditional distribution of the binary response.
+- The linear predictor incorporates multiple predictors.
+- The logit function links the conditional mean to the linear predictor; the logistic function transforms the linear predictor back to the probability scale.
+- We obtain the estimated probability by replacing the unknown coefficients with their estimates.
+- In general, let $\mu_i=E(Y_i\mid{\bf x}_i)$. A link function $g(\cdot)$ satisfies $g(\mu_i)=\eta_i={\bf x}_i'\bbeta$, and $\mu_i=g^{-1}({\bf x}_i'\bbeta)$.
+- In logistic regression, $\mu_i=\pi_i$, $g(\cdot)=\text{logit}(\cdot)$, and $g^{-1}(\cdot)=\text{logistic}(\cdot)$.
+- Interpretation of $\beta_j$ is the same as before, but now **holding the other predictors fixed**: $e^{\beta_j}$ is the odds ratio for a one-unit increase in $x_j$.
 :::
 
 
@@ -865,23 +886,125 @@ In general, if $E(Y_i) = \mu_i$, $g(\mu_i) = \eta_i = {\bf x}_i'\bbeta$, $\mu_i=
 ```{r}
 #| echo: true
 #| code-line-numbers: false
-multi_logit_fit <- glm(default ~ balance + I(income/1000), data = Default, 
+multi_logit_fit <- glm(default ~ balance + I(income/1000), data = Default,
                        family = binomial)
 summ_multi_logit_fit <- summary(multi_logit_fit)
 summ_multi_logit_fit$coefficients
 ```
 
-- $\hat{\eta} = \text{logit}(\hat{\pi}) = \ln \left( \frac{\hat{\pi}}{1 - \hat{\pi}}\right) = -11.54 + 0.0056 \times \text{balance} + 0.021 \times \text{income}$
+- $\hat{\eta} = \text{logit}(\hat{\pi}) = \ln \left( \frac{\hat{\pi}}{1 - \hat{\pi}}\right) = -11.54 + 0.0056 \times \text{balance} + 0.021 \times \frac{\text{income}}{1000}$
 
-- One with a credit card balance of $1,500 and an income of $40,000 has an estimated probability of default of $$\hat{\pi} = \frac{1}{1+ \exp(-(-11.54 + 0.0056(1500) + 0.021(40)))} = 0.091$$
+- One with a credit card balance of \$1,500 and an income of \$40,000 has an estimated probability of default of $$\hat{\pi} = \frac{1}{1+ \exp(-(-11.54 + 0.0056(1500) + 0.021(40)))} \approx 0.091$$
 
 
 ::: question
-Why we multiply the `income` coefficient by 40, rather than 40,000?
+- Why do we multiply the `income` coefficient by 40, rather than 40,000?
+- Does dividing income by 1,000 change the fitted probabilities?
 :::
 
 ::: notes
+```{r}
+#| echo: true
+#| code-line-numbers: false
+predict(multi_logit_fit, newdata = data.frame(balance = 1500, income = 40000),
+        type = "response")
+```
+
+- Income enters the model in thousands of dollars, so the manual calculation uses 40.
+- `predict()` takes the original income value; R applies `I(income/1000)` from the formula.
+- Rescaling a predictor changes its coefficient, not the fitted probabilities.
 - With unrounded coefficients the probability is 0.096.
+:::
+
+
+## Probability Surface
+
+:::: {.columns}
+
+::: {.column width="55%"}
+```{r}
+#| out-width: 100%
+#| fig-asp: 0.85
+surf <- expand.grid(balance = seq(0, 2700, length.out = 150),
+                    income = seq(0, 75000, length.out = 150))
+surf$prob <- predict(multi_logit_fit, newdata = surf, type = "response")
+ggplot(surf, aes(x = balance, y = income / 1000)) +
+  geom_raster(aes(fill = prob)) +
+  geom_contour(aes(z = prob), colour = "white", breaks = seq(0.1, 0.9, by = 0.2)) +
+  scale_fill_viridis_c(limits = c(0, 1), name = expression(hat(pi))) +
+  labs(x = "Balance ($)", y = "Income ($1000s)",
+       title = "Estimated P(default | balance, income)") +
+  theme_bw(base_size = 20)
+```
+:::
+
+::: {.column width="45%"}
+- Each white line joins $(x_1, x_2)$ pairs with the **same** estimated probability (0.1, 0.3, 0.5, 0.7, 0.9).
+- The lines are **straight and parallel** because the log-odds is linear in balance and income.
+- Both coefficients are positive, so along a line a higher income is offset by a lower balance.
+:::
+::::
+
+::: notes
+- On each contour, $\hat{\eta} = b_0 + b_1 x_1 + b_2 x_2$ is constant, i.e., a straight line in the $(x_1, x_2)$ plane.
+- Balance dominates: the contours are nearly vertical because income has a small effect.
+:::
+
+
+## Interaction on Different Scales
+
+```{r}
+#| out-width: 90%
+#| fig-asp: 0.5
+library(patchwork)
+grid_df <- expand.grid(balance = seq(0, max(Default$balance), length.out = 300),
+                       income = c(20000, 50000, 80000))
+grid_df$eta  <- predict(multi_logit_fit, newdata = grid_df, type = "link")
+grid_df$prob <- predict(multi_logit_fit, newdata = grid_df, type = "response")
+grid_df$income_level <- factor(grid_df$income, levels = c(20000, 50000, 80000),
+                               labels = c("$20,000", "$50,000", "$80,000"))
+my_theme <- theme_bw(base_size = 18) +
+  theme(plot.title = element_text(hjust = 0.5, face = "bold"),
+        plot.subtitle = element_text(hjust = 0.5),
+        legend.position = "bottom", panel.grid.minor = element_blank())
+my_colors <- scale_colour_manual(values = c("steelblue", "forestgreen", "darkorange"),
+                                 name = "Annual income")
+p1 <- ggplot(grid_df, aes(x = balance, y = eta, colour = income_level)) +
+  geom_line(linewidth = 1.3) + my_colors +
+  labs(title = "Log-odds scale", subtitle = "Parallel lines: same slope",
+       x = "Balance ($)", y = expression(logit(hat(pi)))) + my_theme
+p2 <- ggplot(grid_df, aes(x = balance, y = prob, colour = income_level)) +
+  geom_line(linewidth = 1.3) + my_colors +
+  scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, by = 0.2)) +
+  labs(title = "Probability scale", subtitle = "Nonparallel curves: different slopes",
+       x = "Balance ($)", y = expression(hat(pi))) + my_theme
+(p1 | p2) + plot_layout(guides = "collect") &
+  theme(legend.position = "bottom")
+```
+
+- The model has **no** interaction term, yet the effect of balance on the **probability** depends on income: interaction is **scale-dependent**.
+
+::: notes
+- **Log-odds scale:** parallel lines. The effect of `balance` on the log-odds of default does not depend on `income`.
+- **Probability scale:** nonparallel curves. The effect of `balance` on the probability of default depends on `income`, because the logistic curve is steepest near $\pi = 0.5$.
+- The absence of an interaction term does not imply the absence of interaction on the probability scale.
+:::
+
+
+## What "No Interaction" Means
+
+| Property | Linear regression without interaction | Logistic regression without interaction |
+|:---------------------------------------------|:--------------------------------------|:----------------------------------------|
+| Parallel straight contours | Yes | Yes |
+| Constant partial slope on the linear predictor scale | Yes | Yes |
+| Constant partial slope on the response mean scale | Yes | No |
+| Effect of $X_1$ on the conditional mean depends on $X_2$? | No | Generally, yes |
+| Effect of $X_1$ on the log-odds depends on $X_2$? | N/A | No |
+
+. . .
+
+::: alert
+In logistic regression, an interaction term ($x_1 x_2$) means the **odds ratio** for $x_1$ depends on $x_2$.
 :::
 
 
@@ -912,17 +1035,6 @@ tapply(Default$balance, Default$student, mean)
 - **Alone**: students have *higher* odds of default ($e^{0.405} = 1.50$).
 - **Given balance**: students have *lower* odds ($e^{-0.715} = 0.49$).
 - Students carry larger balances, and balance drives default: **confounding**. Marginal and partial effects can have opposite signs, as with collinear regressors in linear regression.
-
-
-## Summary: Part I
-
-- Binary $y$: model $\pi(x) = P(y = 1 \mid x)$ with $\text{logit}(\pi) = \beta_0 + \beta_1x_1 + \cdots + \beta_kx_k$.
-- $\beta_j$: change in **log-odds**; $e^{\beta_j}$: **odds ratio** per unit of $x_j$ (others fixed).
-- Estimation by maximum likelihood (IRLS); Wald $z$ tests and CIs, exponentiated for odds ratios.
-- `glm(y ~ x, family = binomial)`; `predict(..., type = "response")` for probabilities.
-
-
-# Part II: Deviance, Binomial Responses and Classification
 
 
 ## Deviance and Likelihood-Ratio Tests
@@ -958,72 +1070,408 @@ c(AIC(logit_fit), AIC(full_logit))
 - $G^2 = 1596.5 - 1571.5 = 24.9$ on 2 df ($p < 0.001$): income and student together improve the model with balance.
 - AIC agrees: 1600.5 vs. 1579.5.
 
-## Multiple Binary Outcomes 
-- So far we consider only **one** binary outcome for each combination of predictors.
 
-- Often we have **repeated** observations or trials at each level of the regressors.
-
-- Originally, at $X = x_i$, we have one single observation $y_i = 0$ or $1$. 
-
-- Now, at $X = x_i$, we have $m_i$ trials and $y_i$ of them are ones (successes).
-
-- Let $y_{i,j}$ be an indicator (Bernoulli) variable taking value $0$ or $1$ for the $j$-th trial at $x_i$.
-
-- $y_i = y_{i,1} + y_{i,2} + \cdots + y_{i, m_i} = \sum_{j=1}^{m_i} y_{i,j}$.
-
-
-
-## Bernoulli to binomial
-
-- Example:
-  + 4 dosages of a combination of drugs, $(10, 15, 20, 25)$
-  + 10 patients for each dosage
-  + see how dosage level affects the number of cure of some disease among patients
-  
-
-
-- $i = 1, 2, 3, 4$, $x_1 = 10, \dots, x_4 = 25$, $n = 4$
-- $m_i = 10$ for each $i$
-- $y_i = y_{i, 1} + \cdots + y_{i, 10}$ is the number of patients whose disease is cured at $i$-th dosage, where $y_{i, j} = 1$ if $j$-th patient is cured, $0$ otherwise.
-
-
-
-
-::: question
-What is our response and any distribution can be used to model that?
-:::
-
+# Evaluation Metrics
 
 ::: notes
-- So far we consider only **one** binary outcome for each combination of predictors, and the response is Bernoulli distributed. 
-- Often we have more than one or **repeated** observations or trials at each level of the $x$ variables.
-- Originally, at $X = x_i$, we have one single observation $y_i = 0$ or $1$. Now, at $X = x_i$, we have $m_i$ trials and $s_i$ of them are ones (successes).
-  + Regressors are dosages of a combination of drugs and a success represents a cure of a disease.
-
+- OK we learn the logistic regression model, we know how to do estimation using R, and now it's time to introduce some evaluation metrics or performance measures for classification problems.
+- Given a predicted probability, we may correctly classify the label, or mis-classify the label.
+- And here we are going to talk about two metrics sensitivity and specificity.
+- It's hard for me to remember which is which, so I always open their Wiki page when I am working on them.
+- All right let's see what they are.
 :::
 
-## Binomial Responses
 
-- The responses $Y_i \sim binomial(m_i, \pi_i)$.
+## Sensitivity and Specificity
 
-- Assume $Y_1, Y_2, \dots, Y_n$ are independent. ( $m_i$ trials, $y_{i, 1}, \dots, y_{i, m_i}$, are independent too by the definition of a binomial experiment )
-
+| Predicted / Actual | Actual 0 (Negative) | Actual 1 (Positive) |
+|:------------------:|:-------------------:|:-------------------:|
+| **Predicted 0** | True Negative (TN) | False Negative (FN) |
+| **Predicted 1** | False Positive (FP) | True Positive (TP) |
 
 <br>
 
+- **Sensitivity (True Positive Rate)** $P(\hat{Y}=1 \mid Y=1) \approx \frac{TP}{TP+FN}$: proportion of actual positives correctly classified.
 
-| Number of trials | Number of successes | Regressors |
-|:-------:|:-------:|:-------:|
-| $m_1$ | $y_1$ | $x_{11}, x_{12}, \dots, x_{1k}$
-| $m_2$ | $y_2$ | $x_{21}, x_{22}, \dots, x_{2k}$
-| $\vdots$ | $\vdots$| $\vdots$
-| $m_n$ | $y_n$ | $x_{n1}, x_{n2}, \dots, x_{nk}$
+- **Specificity (True Negative Rate)** $P(\hat{Y}=0 \mid Y=0) \approx \frac{TN}{TN+FP}$: proportion of actual negatives correctly classified.
+
+- **Accuracy** $P(\hat{Y}=Y) \approx \frac{TP+TN}{TP+FN+FP+TN}$: proportion of all observations correctly classified.
+
+. . .
+
+::: question
+A classifier achieves 97% accuracy but has a sensitivity of 0%. Is this a good classifier?
+:::
+
+::: notes
+- High accuracy does not necessarily imply good classification, particularly when the classes are imbalanced: predicting "No default" for everyone gives 96.7% accuracy on the `Default` data.
+- For the credit card example, a positive case is a customer who defaults.
+- The ratios from the confusion matrix are empirical estimates of the corresponding probabilities.
+- More on the [Wikipedia page](https://en.wikipedia.org/wiki/Sensitivity_and_specificity).
+:::
+
+
+## [R Lab]{.pink} Confusion Matrix
+
+```{r}
+#| echo: true
+pred_prob <- predict(logit_fit, type = "response")
+table(pred_prob > 0.5, Default$default)
+```
+
+- Packages:
+  + [caret](https://topepo.github.io/caret/) package (**C**lassification **A**nd **RE**gression **T**raining)
+  + [yardstick](https://yardstick.tidymodels.org/index.html) of [tidymodels](https://www.tidymodels.org/)
+
+```{r}
+#| echo: true
+#| eval: false
+#| code-line-numbers: false
+caret::confusionMatrix()
+yardstick::conf_mat()
+```
 
 
 ::: notes
-- $Pr(Y_i = y_i) = {m_i \choose y_i} \pi_i^{y_i} (1-\pi_i)^{m_i - y_i}$
-- $E[Y_i] = m_i\pi_i$
-- $\var[Y_i] = m_i\pi_i(1-\pi_i)$
+- [caret](https://topepo.github.io/caret/) package (**C**lassification **A**nd **RE**gression **T**raining) provides tools for predictive modeling.
+
+```{r, echo=TRUE, eval=FALSE}
+#| code-line-numbers: false
+## Classification And REgression Training
+library(caret)
+caret::confusionMatrix(data = a factor of predicted classes,
+                       reference = a factor of classes to be used as the true results)
+```
+
+- [yardstick](https://yardstick.tidymodels.org/index.html) is a package of [tidymodels](https://www.tidymodels.org/) for estimating how well models are working.
+
+```{r, echo=TRUE, eval=FALSE}
+yardstick::conf_mat(data = a data frame,
+                    truth = true class column that is a factor,
+                    estimate = predicted class column that is a factor)
+```
+
+
+```{r, eval=FALSE}
+default_true <-
+  as.factor(ifelse(Default$default == "Yes", 1, 0))
+default_predict <-
+  as.factor((pred_prob > 0.5)*1)
+df <- data.frame(truth = default_true, estimate = default_predict)
+yardstick::conf_mat(data = df, truth = truth, estimate = estimate)
+```
+:::
+
+
+## [R Lab]{.pink} Choosing the Threshold
+
+```{r}
+#| echo: true
+#| code-line-numbers: false
+y_obs <- Default$default == "Yes"
+metrics <- function(th) {
+  y_hat <- pred_prob > th
+  c(threshold = th, sensitivity = mean(y_hat[y_obs]),
+    specificity = mean(!y_hat[!y_obs]), accuracy = mean(y_hat == y_obs))
+}
+round(rbind(metrics(0.5), metrics(0.2)), 3)
+```
+
+- Only 3.3% of customers default: with threshold 0.5 the accuracy is high (97%), but only **30%** of defaulters are caught.
+- Lowering the threshold to 0.2 doubles the sensitivity (60%) at a small cost in specificity.
+
+::: alert
+The best threshold depends on the costs of the two errors (missing a defaulter vs. flagging a good customer). Accuracy alone can be misleading for imbalanced classes.
+:::
+
+
+## [R Lab]{.pink} Receiver Operating Characteristic (ROC) Curve
+
+- An **ROC curve** plots True Positive Rate (sensitivity) against False Positive Rate (1 - specificity) across **all** thresholds.
+- Each threshold gives one $(\text{FPR}, \text{TPR})$ point; a curve closer to the upper-left corner discriminates better.
+
+:::: {.columns}
+
+::: {.column width="45%"}
+```{r}
+#| echo: true
+#| label: roc
+#| code-line-numbers: false
+library(ROCR)
+
+# create a prediction object
+pred <- ROCR::prediction(
+    predictions = pred_prob,
+    labels = Default$default,
+    label.ordering = c("No", "Yes"))
+
+# calculate the ROC curve
+roc <- ROCR::performance(
+    prediction.obj = pred,
+    measure = "tpr",
+    x.measure = "fpr")
+```
+:::
+
+::: {.column width="55%"}
+```{r}
+#| out-width: 90%
+#| fig-asp: 0.85
+par(mar = c(4, 4, 1, 4), mgp = c(2.5, 1, 0), las = 1)
+plot(roc, colorize = TRUE, lwd = 3,
+     xlab = "False Positive Rate", ylab = "True Positive Rate")
+abline(a = 0, b = 1, lty = 2, col = "grey50", lwd = 2)
+```
+:::
+::::
+
+::: notes
+- Each threshold produces a confusion matrix, from which we compute TPR and FPR.
+- As the threshold decreases, both TPR and FPR increase (never decrease).
+- The upper-left corner is perfect classification (sensitivity = specificity = 1); the dashed diagonal is random guessing.
+- The colors along the curve show the thresholds.
+- An ROC curve evaluates discrimination across thresholds, not performance at a single threshold.
+- ROC analysis was originally developed for radar signal detection, hence the name.
+- Other packages: [pROC](https://web.expasy.org/pROC/), [yardstick::roc_curve()](https://yardstick.tidymodels.org/reference/roc_curve.html).
+:::
+
+
+## [R Lab]{.pink} Area Under Curve (AUC)
+
+:::: {.columns}
+
+::: {.column width="40%"}
+```{r}
+#| echo: true
+#| code-line-numbers: false
+## object of class 'performance'
+auc <- ROCR::performance(
+    prediction.obj = pred,
+    measure = "auc")
+auc@y.values
+```
+
+- **AUC** = probability that a randomly chosen defaulter gets a higher $\hat{\pi}$ than a randomly chosen non-defaulter.
+- AUC = 0.5: random guessing; AUC = 1: perfect separation.
+:::
+
+::: {.column width="60%"}
+```{r}
+#| out-width: 85%
+#| fig-asp: 0.85
+par(mar = c(4, 4, 1, 4), mgp = c(2.5, 1, 0), las = 1)
+plot(roc, colorize = TRUE, lwd = 3,
+     xlab = "False Positive Rate", ylab = "True Positive Rate")
+polygon(c(roc@x.values[[1]], 1), c(roc@y.values[[1]], 0),
+        col = adjustcolor("steelblue", 0.15), border = NA)
+abline(a = 0, b = 1, lty = 2, col = "grey50", lwd = 2)
+```
+:::
+::::
+
+
+## [R Lab]{.pink} Comparing Models on Test Data
+
+```{r}
+#| echo: true
+#| code-line-numbers: false
+set.seed(4780)
+train_id <- sample(nrow(Default), 0.8 * nrow(Default))
+train <- Default[train_id, ]; test <- Default[-train_id, ]
+m1 <- glm(default ~ balance, data = train, family = binomial)
+m3 <- glm(default ~ balance + income + student, data = train, family = binomial)
+test_auc <- function(m) {
+  pr <- ROCR::prediction(predict(m, test, type = "response"), test$default)
+  ROCR::performance(pr, "auc")@y.values[[1]]
+}
+round(c(balance_only = test_auc(m1), three_predictors = test_auc(m3)), 4)
+```
+
+- The three-predictor model is significantly better by the LR test, but on new data it does **not** classify better: balance carries almost all the predictive information.
+
+::: notes
+- Statistical significance and predictive gain are different questions (lecture 15).
+:::
+
+
+## [R Lab]{.pink} ROC Curve Comparison
+::: question
+Which model performs better?
+:::
+
+::: alert
+Remember! Compare the candidates using the test data.
+:::
+
+```{r}
+#| out-width: 50%
+#| fig-asp: 0.85
+test_roc <- function(m) {
+  pr <- ROCR::prediction(predict(m, test, type = "response"), test$default)
+  ROCR::performance(pr, measure = "tpr", x.measure = "fpr")
+}
+par(mar = c(4, 4, 1, 1), mgp = c(2.5, 1, 0), las = 1)
+plot(test_roc(m1), col = 4, lwd = 3,
+     xlab = "False Positive Rate", ylab = "True Positive Rate")
+plot(test_roc(m3), col = 2, lwd = 3, lty = 2, add = TRUE)
+abline(a = 0, b = 1, lty = 2, col = "grey50", lwd = 2)
+legend("bottomright", c("balance only", "balance + income + student"),
+       col = c(4, 2), lty = c(1, 2), lwd = 3, bty = "n", cex = 1.3)
+```
+
+::: notes
+- The two test-set ROC curves nearly overlap: no practical gain from income and student for classification.
+- When curves cross, one model is better at some thresholds and worse at others; AUC summarizes over all thresholds.
+:::
+
+
+# Binomial Responses
+
+
+## Multiple Binary Outcomes
+
+- So far, each observation was a single binary outcome $y_i = 0$ or $1$ at $X = x_i$.
+
+- Often, we have **repeated** trials at the same combination of predictor values.
+
+- Now, at $X = x_i$, we have $m_i$ trials, of which $y_i$ are successes.
+
+- Let $Y_{ij}$ be a Bernoulli random variable taking the value 0 or 1 for the $j$-th trial at $x_i$.
+
+- Assume that the trials at $x_i$ are independent and have the same probability of success $\pi_i$.
+
+- The total number of successes is
+  $$Y_i = Y_{i1}+Y_{i2}+\cdots+Y_{im_i} = \sum_{j=1}^{m_i}Y_{ij}.$$
+
+
+## Example: Drug Dosage and Recovery
+
+- How does drug dosage affect the probability of recovery?
+- At each dosage level $x_i$, observe $m_i$ patients and record the number who recover, $y_i$ ($i = 1, \dots, 4$).
+
+:::: {.columns}
+
+::: {.column width="45%"}
+
+| Dosage (mg) | Patients | Recovered | Proportion |
+|:-----------:|:--------:|:---------:|:----------:|
+| $x_i$       | $m_i$    | $y_i$     | $y_i/m_i$  |
+| 10          | 20       | 3         | 0.15       |
+| 20          | 25       | 7         | 0.28       |
+| 30          | 30       | 15        | 0.50       |
+| 40          | 25       | 18        | 0.72       |
+
+:::
+
+::: {.column width="55%"}
+```{r}
+#| out-width: 100%
+#| fig-asp: 0.65
+drug_tbl <- tibble(dosage = c(10, 20, 30, 40), m = c(20, 25, 30, 25),
+                   y = c(3, 7, 15, 18)) %>%
+  mutate(proportion = y / m, label = paste0(y, "/", m))
+ggplot(drug_tbl, aes(x = dosage, y = proportion)) +
+  geom_point(aes(size = m), colour = "steelblue", alpha = 0.8) +
+  geom_text(aes(label = label), vjust = -1.5, size = 6) +
+  scale_size_continuous(range = c(4, 7)) +
+  scale_x_continuous(breaks = drug_tbl$dosage, limits = c(5, 45)) +
+  scale_y_continuous(breaks = seq(0, 1, by = 0.2), limits = c(0, 1)) +
+  labs(title = "Observed Recovery Proportions", x = "Dosage (mg)",
+       y = "Proportion recovered") +
+  theme_bw(base_size = 20) +
+  theme(legend.position = "none", panel.grid.minor = element_blank())
+```
+:::
+::::
+
+::: question
+What is the response variable? What probability distribution can we use to model it?
+:::
+
+::: notes
+- These are illustrative data, not actual clinical trial data.
+- Each patient's outcome is binary: recovery or no recovery; the number of patients may differ across dosage levels.
+- The response $Y_i$ is the number of patients who recover at dosage $x_i$; $y_i/m_i$ estimates the recovery probability at that dosage.
+- With independent trials and a common recovery probability within each dosage, $Y_i \mid x_i \sim \text{Binomial}(m_i,\pi_i)$, and $\pi_i$ varies with dosage.
+:::
+
+
+## From Bernoulli to Binomial
+
+:::: {.columns}
+
+::: {.column width="50%"}
+- At each $x_i$, the $m_i$ trials are independent with the same probability of success:
+$$Y_{ij}\mid x_i \stackrel{\text{indep}}{\sim} \text{Bernoulli}(\pi_i), \quad j=1,\dots,m_i.$$
+
+- The total number of successes:
+$$Y_i=\sum_{j=1}^{m_i}Y_{ij} \;\Rightarrow\; Y_i\mid x_i \sim \text{Binomial}(m_i,\pi_i).$$
+
+- $Y_1,\dots,Y_n$ are conditionally independent.
+
+- **Within a group**: same probability of success. **Across groups**: possibly different.
+:::
+
+::: {.column width="50%"}
+```{r}
+#| out-width: 100%
+#| fig-asp: 0.75
+group_tbl <- tibble(i = 1:3, m = c(5, 7, 8), prob = c(0.2, 0.4, 0.75))
+trial_tbl <- group_tbl %>%
+  tidyr::uncount(m, .remove = FALSE, .id = "j") %>%
+  mutate(row = 4 - i, ymin = row - 0.25, ymax = row + 0.25,
+         ymax_prob = ymin + 0.5 * prob)
+label_tbl <- group_tbl %>%
+  mutate(row = 4 - i, predictor_label = paste0("x[", i, "]"),
+         distribution_label = paste0("Y[", i, "] %~% Binomial(", m, ",", prob, ")"))
+ggplot(trial_tbl) +
+  geom_rect(aes(xmin = j - 0.3, xmax = j + 0.3, ymin = ymin, ymax = ymax),
+            fill = "grey90", colour = "grey75") +
+  geom_rect(aes(xmin = j - 0.3, xmax = j + 0.3, ymin = ymin, ymax = ymax_prob),
+            fill = "darkorange") +
+  geom_text(data = label_tbl, aes(x = 0, y = row, label = predictor_label),
+            parse = TRUE, size = 7) +
+  geom_text(data = label_tbl, aes(x = 4.5, y = row - 0.45, label = distribution_label),
+            parse = TRUE, size = 6) +
+  scale_x_continuous(limits = c(-0.5, 8.5)) +
+  scale_y_continuous(limits = c(0.4, 3.5)) +
+  labs(title = "From Bernoulli to Binomial",
+       subtitle = "Each bar is one trial; orange height = its success probability") +
+  theme_void(base_size = 20) +
+  theme(plot.title = element_text(face = "bold", hjust = 0.5),
+        plot.subtitle = element_text(hjust = 0.5, size = 14))
+```
+:::
+::::
+
+::: notes
+- The probabilities in the figure are illustrative.
+- $P(Y_i=y_i\mid x_i) ={m_i\choose y_i}\pi_i^{y_i}(1-\pi_i)^{m_i-y_i}$, $E(Y_i\mid x_i)=m_i\pi_i$, $\var(Y_i\mid x_i)=m_i\pi_i(1-\pi_i)$.
+:::
+
+
+## Single vs. Grouped Binary Responses
+
+| Property | Single binary outcome | Grouped binary outcomes |
+|:------------------------------|:----------------------|:------------------------|
+| Number of trials | $1$ | $m_i$ |
+| Response $Y_i$ | Success or failure | Number of successes |
+| Possible values | $0,1$ | $0,1,\dots,m_i$ |
+| Conditional distribution | $\text{Bernoulli}(\pi_i)$ | $\text{Binomial}(m_i,\pi_i)$ |
+| Conditional mean | $\pi_i$ | $m_i\pi_i$ |
+| Conditional variance | $\pi_i(1-\pi_i)$ | $m_i\pi_i(1-\pi_i)$ |
+| Observed proportion | $y_i$ | $y_i/m_i$ |
+| Link for success probability | Logit | Logit |
+
+. . .
+
+::: alert
+The response changes from Bernoulli to Binomial, but $E(Y_i/m_i \mid x_i) = \pi_i$, so we still model $\text{logit}(\pi_i) = {\bf x}_i'\bbeta$. In R: `glm(cbind(y, m - y) ~ x, family = binomial)`.
+:::
+
+::: notes
+- A Bernoulli distribution is the special case $m_i = 1$ of the binomial.
+- For grouped outcomes the conditional mean is the expected number of successes, but the expected proportion is still $\pi_i$.
 :::
 
 
@@ -1033,7 +1481,7 @@ What is our response and any distribution can be used to model that?
 
 - Ten loads were selected over the range 2500 – 4300 psi and a number of fasteners were tested at those loads.
 
-- The numbers of fasteners failing at each load were recorded. 
+- The numbers of fasteners failing at each load were recorded.
 
 ```{r}
 #| echo: true
@@ -1062,7 +1510,8 @@ $$\hat{\pi} = \frac{e^{-5.34 + 0.0015x}}{1 + e^{-5.34 + 0.0015x}}$$
 - The load with a 50% failure probability: $\hat{x}_{50} = -\hat{\beta}_0/\hat{\beta}_1 \approx 3448$ psi.
 
 ::: notes
-The complete test data are shown below.
+- `cbind(y, m - y)`: number of successes (failed fasteners) and number of non-successes at each load.
+- The complete test data are shown on the previous slide.
 :::
 
 
@@ -1118,300 +1567,12 @@ round(t(sapply(fits, function(f) c(coef(f), deviance = deviance(f), AIC = AIC(f)
 
 - All three fit the fastener data almost equally well; logit is preferred for its odds-ratio interpretation.
 
-# Evaluation Metrics
 
-::: notes
-- OK we learn the logistic regression model, we know how to do estimation using R, and now it's time to introduce some evaluation metrics or performance measures for classification problems.
-- Given a predicted probability, we may correctly classify the label, or mis-classify the label.
-- And here we are going to talk about two metrics sensitivity and specificity.
-- It's hard for me to remember which is which, so I always open their Wiki page when I am working on them.
-- All right let's see what they are.
-:::
+## Summary
 
-
-
-
-## Sensitivity and Specificity
-
-
-|                        | 0               | 1            |
-|------------------------|-------------------------------|-------------------------------|
-| **Labeled 0** |  **True Negative  (TN)** | **False Negative (FN)**|
-| **Labeled 1**  |  **False Positive (FP)**|  **True Positive  (TP)**           | 
-
-<br>
-
-- **Sensitivity (True Positive Rate)** $= P( \text{Labeled 1} \mid \text{1}) = \frac{TP}{TP+FN}$
-
-- **Specificity (True Negative Rate)** $= P( \text{Labeled 0} \mid \text{0}) = \frac{TN}{FP+TN}$ 
-
-- **Accuracy** $= \frac{TP + TN}{TP+FN+FP+TN}$
-<!-- - **F1 score** $= \frac{2TP}{2TP+FP+FN}$ -->
-- More on [Wiki page](https://en.wikipedia.org/wiki/Sensitivity_and_specificity)
-
-## [R Lab]{.pink} Confusion Matrix
-
-```{r}
-#| echo: true
-pred_prob <- predict(logit_fit, type = "response")
-table(pred_prob > 0.5, Default$default)
-```
-
-- Packages:
-  + [caret](https://topepo.github.io/caret/) package (**C**lassification **A**nd **RE**gression **T**raining)
-  + [yardstick](https://yardstick.tidymodels.org/index.html) of [tidymodels](https://www.tidymodels.org/)
-
-```{r}
-#| echo: true
-#| eval: false
-#| code-line-numbers: false
-caret::confusionMatrix()
-yardstick::conf_mat()
-```
-
-
-::: notes
-- [caret](https://topepo.github.io/caret/) package (**C**lassification **A**nd **RE**gression **T**raining) provides tools for predictive modeling.
-
-```{r, echo=TRUE, eval=FALSE}
-#| code-line-numbers: false
-## Classification And REgression Training
-library(caret) 
-caret::confusionMatrix(data = a factor of predicted classes, 
-                       reference = a factor of classes to be used as the true results)
-```
-
-- [yardstick](https://yardstick.tidymodels.org/index.html) is a package of [tidymodels](https://www.tidymodels.org/) for estimating how well models are working.
-
-```{r, echo=TRUE, eval=FALSE}
-yardstick::conf_mat(data = a data frame, 
-                    truth = true class column that is a factor,
-                    estimate = predicted class column that is a factor)
-```
-
-
-```{r, eval=FALSE}
-default_true <- 
-  as.factor(ifelse(Default$default == "Yes", 1, 0))
-default_predict <- 
-  as.factor((pred_prob > 0.5)*1)
-df <- data.frame(truth = default_true, estimate = default_predict)
-yardstick::conf_mat(data = df, truth = truth, estimate = estimate)
-```
-:::
-
-
-## [R Lab]{.pink} Choosing the Threshold
-
-```{r}
-#| echo: true
-#| code-line-numbers: false
-y_obs <- Default$default == "Yes"
-metrics <- function(th) {
-  y_hat <- pred_prob > th
-  c(threshold = th, sensitivity = mean(y_hat[y_obs]),
-    specificity = mean(!y_hat[!y_obs]), accuracy = mean(y_hat == y_obs))
-}
-round(rbind(metrics(0.5), metrics(0.2)), 3)
-```
-
-- Only 3.3% of customers default: with threshold 0.5 the accuracy is high (97%), but only **30%** of defaulters are caught.
-- Lowering the threshold to 0.2 doubles the sensitivity (60%) at a small cost in specificity.
-
-::: alert
-The best threshold depends on the costs of the two errors (missing a defaulter vs. flagging a good customer). Accuracy alone can be misleading for imbalanced classes.
-:::
-
-
-## [R Lab]{.pink} Receiver Operating Characteristic (ROC) Curve
-
-- **Receiver operating characteristic (ROC) curve** plots True Positive Rate (Sensitivity) vs. False Positive Rate (1 - Specificity)
-- Packages: [ROCR](http://ipa-tys.github.io/ROCR/), [pROC](https://web.expasy.org/pROC/), [yardstick::roc_curve()](https://yardstick.tidymodels.org/reference/roc_curve.html)
-
-:::: {.columns}
-
-::: {.column width="50%"}
-```{r}
-#| eval: true
-#| fig-show: hide
-#| label: roc
-#| echo: true
-#| code-line-numbers: false
-library(ROCR)
-
-# create an object of class prediction 
-pred <- ROCR::prediction(
-    predictions = pred_prob, 
-    labels = Default$default)
-
-# calculates the ROC curve
-roc <- ROCR::performance(
-    prediction.obj = pred, 
-    measure = "tpr",
-    x.measure = "fpr")
-```
-:::
-
-::: {.column width="50%"}
-```{r}
-#| eval: true
-#| out-width: 100%
-#| echo: !expr c(-1)
-#| code-line-numbers: false
-par(mar = c(4, 4, 0, 4), mgp = c(2.5, 1, 0), las = 1)
-plot(roc, colorize = TRUE)
-```
-:::
-::::
-
-::: notes
-https://rviews.rstudio.com/2019/03/01/some-r-packages-for-roc-curves/
-.footnote[
-.small[
-<sup>+</sup>Originally developed for operators of military radar receivers, hence the name.
-]
-]
-:::
-
-
-
-## [R Lab]{.pink} Area Under Curve (AUC)
-Find the area under the curve:
-
-:::: {.columns}
-
-::: {.column width="40%"}
-
-```{r}
-#| echo: true
-#| code-line-numbers: false
-## object of class 'performance'
-
-auc <- ROCR::performance(
-    prediction.obj = pred, 
-    measure = "auc")
-auc@y.values
-```
-:::
-
-::: {.column width="60%"}
-```{r}
-#| eval: true
-
-par(mar = c(4, 4, 0, 4), mgp = c(2.5, 1, 0), las = 1)
-plot(roc, colorize = TRUE, cex.lab = 1.5)
-```
-:::
-::::
-
-
-
-## [R Lab]{.pink} ROC Curve Comparison
-::: question
-Which model performs better?
-:::
-
-::: alert
-Remember! Compare the candidates using the test data.
-:::
-
-```{r}
-#| out-width: 62%
-#| warning: false
-library(tidymodels)
-library(tidyverse)
-library(openintro)
-# ====
-spam_obs <- email$spam
-logis_mdl <- parsnip::logistic_reg() %>%
-    set_engine("glm") 
-spam_fit <- logis_mdl %>%
-    fit(spam ~ num_char, 
-        data = email)
-prob <- predict(spam_fit$fit, type = "response")
-spam_df <- tibble(truth = spam_obs, 
-                  pp = 1 - prob)
-# ====
-spam_fit_all <- logistic_reg() %>%
-    set_engine("glm") %>%
-    fit(spam ~ ., data = email)
-prob_all <- predict(spam_fit_all$fit, type = "response")
-spam_df_all <- tibble(truth = spam_obs, pp = 1 - prob_all)
-
-spam_df_2 <- bind_rows(spam_df, spam_df_all)
-spam_df_2 <- mutate(spam_df_2, model = c(rep("model-1", nrow(spam_df)), rep("model-2", nrow(spam_df))))
-spam_df_2 %>% group_by(model) %>% roc_curve(truth, pp) %>% autoplot() + 
-  theme(axis.text=element_text(size=14),
-        axis.title.x=element_text(size=14),
-        axis.title.y=element_text(size=14),
-        legend.text = element_text(size=14),
-        legend.title = element_text(size=14))
-```
-
-
-::: notes
-```{r, eval=FALSE}
-pred_prob_multi <- predict(multi_logit_fit, type = "response")
-pred_prob_probit <- predict(probit_fit, type = "response")
-pred_prob_cloglog <- predict(cloglog_fit, type = "response")
-pred_multi <- ROCR::prediction(
-    predictions = pred_prob_multi, 
-    labels = Default$default)
-pred_probit <- ROCR::prediction(
-    predictions = pred_prob_probit, 
-    labels = Default$default)
-pred_cloglog <- ROCR::prediction(
-    predictions = pred_prob_cloglog, 
-    labels = Default$default)
-roc_multi <- ROCR::performance(
-    prediction.obj = pred_multi, 
-    measure = "tpr",
-    x.measure = "fpr")
-roc_probit <- ROCR::performance(
-    prediction.obj = pred_probit, 
-    measure = "tpr",
-    x.measure = "fpr")
-roc_cloglog <- ROCR::performance(
-    prediction.obj = pred_cloglog, 
-    measure = "tpr",
-    x.measure = "fpr")
-par(las = 1)
-plot(roc, col = 2)
-plot(roc_probit, col = 1, add = TRUE)
-plot(roc_cloglog, col = 4, add = TRUE)
-plot(roc_multi, col = 3, lty = 2, add = TRUE)
-```
-:::
-
-
-## [R Lab]{.pink} Comparing Models on Test Data
-
-```{r}
-#| echo: true
-#| code-line-numbers: false
-set.seed(4780)
-train_id <- sample(nrow(Default), 0.8 * nrow(Default))
-train <- Default[train_id, ]; test <- Default[-train_id, ]
-m1 <- glm(default ~ balance, data = train, family = binomial)
-m3 <- glm(default ~ balance + income + student, data = train, family = binomial)
-test_auc <- function(m) {
-  pr <- ROCR::prediction(predict(m, test, type = "response"), test$default)
-  ROCR::performance(pr, "auc")@y.values[[1]]
-}
-round(c(balance_only = test_auc(m1), three_predictors = test_auc(m3)), 4)
-```
-
-- The three-predictor model is significantly better by the LR test, but on new data it does **not** classify better: balance carries almost all the predictive information.
-
-::: notes
-- Statistical significance and predictive gain are different questions (lecture 15).
-:::
-
-
-## Summary: Part II
-
+- **Multiple logistic regression**: $\text{logit}(\pi) = {\bf x}'\bbeta$; $e^{\beta_j}$ is the odds ratio for $x_j$ holding the others fixed.
+- No interaction on the **log-odds** scale still means interaction on the **probability** scale.
 - **Deviance** plays the role of $SS_{Res}$; nested models are compared with **LR (deviance) tests**, others with AIC.
+- **Classification**: choose a threshold; report **sensitivity**, **specificity**, accuracy; the ROC curve and **AUC** summarize all thresholds; compare classifiers on **test data**.
 - **Binomial responses**: `glm(cbind(y, m - y) ~ x, family = binomial)`; the residual deviance tests goodness of fit.
 - Links: logit (odds ratios), probit, complementary log-log.
-- Classification: choose a threshold; report **sensitivity**, **specificity**, accuracy; ROC curve and **AUC** summarize all thresholds.
-- Compare classifiers on **test data**.
