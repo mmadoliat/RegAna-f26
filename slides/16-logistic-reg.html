@@ -1063,21 +1063,66 @@ balance       0.0055    0.00022    25.0 1.98e-137</code></pre>
 </ul>
 </div></div>
 </section>
-<section id="multiple-logistic-regression-model" class="slide level2">
-<h2>Multiple Logistic Regression Model</h2>
-<p>For <span class="math inline">\(i = 1, \dots, n\)</span> and with <span class="math inline">\(k\)</span> predictors: <span class="math display">\[Y_i \mid \pi_i({\bf x}_i) \stackrel{indep}{\sim} \text{Bernoulli}(\pi_i), \quad {\bf x}_i' = (x_{i1}, \dots, x_{ik})\]</span> <span class="math display">\[\text{logit}(\pi_i) = \ln \left( \frac{\pi_i}{1 - \pi_i} \right) = \eta_i = \beta_0+\beta_1 x_{i1} + \cdots + \beta_k x_{ik} = {\bf x}_i'\boldsymbol \beta\]</span></p>
+<section id="recap-linear-vs.-logistic-regression" class="slide level2">
+<h2>Recap: Linear vs.&nbsp;Logistic Regression</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 38%">
+<col style="width: 45%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Component</th>
+<th style="text-align: left;">Normal Linear Regression</th>
+<th style="text-align: left;">Bernoulli Logistic Regression</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Random component</td>
+<td style="text-align: left;"><span class="math inline">\(Y_i \mid x_i \sim N(\mu_i, \sigma^2)\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(Y_i \mid x_i \sim \text{Bernoulli}(\pi_i)\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Conditional mean</td>
+<td style="text-align: left;"><span class="math inline">\(\mu_i\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(\pi_i\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Conditional variance</td>
+<td style="text-align: left;"><span class="math inline">\(\sigma^2\)</span> (constant)</td>
+<td style="text-align: left;"><span class="math inline">\(\pi_i(1-\pi_i)\)</span> (depends on <span class="math inline">\(\pi_i\)</span>)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Linear predictor</td>
+<td style="text-align: left;"><span class="math inline">\(\eta_i=\beta_0+\beta_1x_i\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(\eta_i=\beta_0+\beta_1x_i\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Link function</td>
+<td style="text-align: left;">Identity: <span class="math inline">\(\mu_i = \eta_i\)</span></td>
+<td style="text-align: left;">Logit: <span class="math inline">\(\ln\frac{\pi_i}{1-\pi_i} = \eta_i\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Mean response function</td>
+<td style="text-align: left;"><span class="math inline">\(\mu_i=\eta_i\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(\pi_i=\text{logistic}(\eta_i) = \frac{e^{\eta_i}}{1+e^{\eta_i}}\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Estimation</td>
+<td style="text-align: left;">Least squares</td>
+<td style="text-align: left;">Maximum likelihood</td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li>The <span class="math inline">\(\text{logit}(\pi_i)\)</span> is a <strong>link function</strong> that <em>links</em> the linear predictor and the mean of <span class="math inline">\(Y_i\)</span>.</li>
+<li>Today: more than one predictor, comparing models (deviance), measuring classification performance, and grouped (binomial) responses.</li>
 </ul>
 <aside class="notes">
 <ul>
-<li>with sample size <span class="math inline">\(n\)</span> and with <span class="math inline">\(k\)</span> predictors, we have the logistic regression model like this</li>
-<li>First, we have a probability distribution <strong>Bernoulli</strong> describing how the outcome or response data are generated.
-<ul>
-<li><span class="math inline">\(Y_i \mid {\bf x}_i; \pi_i \sim \text{Bern}(p_i)\)</span>, <span class="math inline">\({\bf x}_i = (x_{1,i}, \cdots, x_{k,i})\)</span>, <span class="math inline">\(i = 1, \dots, n\)</span></li>
-</ul></li>
-<li>Then we have a link function, logit function, that relates the linear regression to the parameter of the outcome distribution, which is the parameter <span class="math inline">\(p\)</span>, the probability of success in the Bernoulli distribution.</li>
-<li><span class="math inline">\(\text{logit}(\pi_i) = \eta_i = \beta_0+\beta_1 x_{1,i} + \cdots + \beta_k x_{k,i}\)</span></li>
+<li>Recap of last lecture: simple logistic regression for <code>default ~ balance</code>, odds ratios, maximum likelihood, Wald tests, and the probability curve.</li>
+<li>Pacing (75 min): recap ~3 | multiple logistic &amp; interaction scales ~15 | students/confounding ~5 | deviance &amp; LR test ~8 | evaluation metrics, ROC/AUC, test data ~22 | binomial responses &amp; fastener ~17 | summary ~5.</li>
 </ul>
 <style type="text/css">
         span.MJX_Assistive_MathML {
@@ -1090,13 +1135,37 @@ balance       0.0055    0.00022    25.0 1.98e-137</code></pre>
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+</section>
+<section id="multiple-logistic-regression-model" class="slide level2">
+<h2>Multiple Logistic Regression Model</h2>
+<p>For <span class="math inline">\(i = 1, \dots, n\)</span> and with <span class="math inline">\(k\)</span> predictors:</p>
+<div class="midi">
+<p><span class="math display">\[Y_i \mid {\bf x}_i \stackrel{\text{indep}}{\sim} \text{Bernoulli}(\pi_i), \quad \pi_i = \pi({\bf x}_i)\]</span></p>
+<p><span class="math display">\[\text{logit}(\pi_i) = \ln\left(\frac{\pi_i}{1-\pi_i}\right) = \eta_i = \beta_0+\beta_1x_{i1}+\cdots+\beta_kx_{ik} = {\bf x}_i'\boldsymbol \beta\]</span></p>
+</div>
+<p>where <span class="math inline">\({\bf x}_i'=(1,x_{i1},\dots,x_{ik})\)</span> and <span class="math inline">\(\boldsymbol \beta'=(\beta_0,\beta_1,\dots,\beta_k)\)</span>.</p>
+<ul>
+<li>The logit function is a <strong>link function</strong> that links the conditional mean of <span class="math inline">\(Y_i\)</span> to the linear predictor.</li>
+</ul>
 <div class="fragment">
-<p><span class="math display">\[\small E(Y_i) = \pi_i = \frac{\exp(\eta_i)}{1 + \exp(\eta_i)} = \frac{\exp(\beta_0+\beta_1 x_{i1} + \cdots + \beta_k x_{ik})}{1+\exp(\beta_0+\beta_1 x_{i1} + \cdots + \beta_k x_{ik})} = \frac{\exp( {\bf x}_i'\boldsymbol \beta)}{1 + \exp({\bf x}_i'\boldsymbol \beta)}\]</span> <span class="math display">\[\small \hat{\pi}_i = \frac{\exp(\hat{\beta}_0+\hat{\beta}_1 x_{i1} + \cdots + \hat{\beta}_k x_{ik})}{1+\exp(\hat{\beta}_0+\hat{\beta}_1 x_{i1} + \cdots + \hat{\beta}_k x_{ik})}\]</span></p>
+<p><strong>Conditional mean:</strong></p>
+<div class="small">
+<p><span class="math display">\[E(Y_i \mid {\bf x}_i) = \pi_i = \frac{\exp(\eta_i)}{1+\exp(\eta_i)} = \frac{\exp({\bf x}_i'\boldsymbol \beta)} {1+\exp({\bf x}_i'\boldsymbol \beta)}\]</span></p>
+</div>
+<p><strong>Estimated probability:</strong></p>
+<div class="small">
+<p><span class="math display">\[\hat{\pi}_i = \frac{\exp({\bf x}_i'\hat{\boldsymbol \beta})} {1+\exp({\bf x}_i'\hat{\boldsymbol \beta})}\]</span></p>
+</div>
 <aside class="notes">
 <ul>
-<li>From which we get the probability of success derived by the logistic function <span class="math display">\[E(y_i) = \pi_i = \frac{\exp(\beta_0+\beta_1 x_{1,i} + \cdots + \beta_k x_{k,i})}{1+\exp(\beta_0+\beta_1 x_{1,i} + \cdots + \beta_k x_{k,i})}\]</span> or the predicted probability is the one that replaces <span class="math inline">\(\beta\)</span> with estimates <span class="math inline">\(b\)</span>. <span class="math display">\[\hat{\pi}_i = \frac{\exp(\hat{\beta}_0+\hat{\beta}_1 x_{1,i} + \cdots + \hat{\beta}_k x_{k,i})}{1+\exp(\hat{\beta}_0+\hat{\beta}_1 x_{1,i} + \cdots + \hat{\beta}_k x_{k,i})}\]</span></li>
+<li>The Bernoulli distribution describes the conditional distribution of the binary response.</li>
+<li>The linear predictor incorporates multiple predictors.</li>
+<li>The logit function links the conditional mean to the linear predictor; the logistic function transforms the linear predictor back to the probability scale.</li>
+<li>We obtain the estimated probability by replacing the unknown coefficients with their estimates.</li>
+<li>In general, let <span class="math inline">\(\mu_i=E(Y_i\mid{\bf x}_i)\)</span>. A link function <span class="math inline">\(g(\cdot)\)</span> satisfies <span class="math inline">\(g(\mu_i)=\eta_i={\bf x}_i'\boldsymbol \beta\)</span>, and <span class="math inline">\(\mu_i=g^{-1}({\bf x}_i'\boldsymbol \beta)\)</span>.</li>
+<li>In logistic regression, <span class="math inline">\(\mu_i=\pi_i\)</span>, <span class="math inline">\(g(\cdot)=\text{logit}(\cdot)\)</span>, and <span class="math inline">\(g^{-1}(\cdot)=\text{logistic}(\cdot)\)</span>.</li>
+<li>Interpretation of <span class="math inline">\(\beta_j\)</span> is the same as before, but now <strong>holding the other predictors fixed</strong>: <span class="math inline">\(e^{\beta_j}\)</span> is the odds ratio for a one-unit increase in <span class="math inline">\(x_j\)</span>.</li>
 </ul>
-<p>In general, if <span class="math inline">\(E(Y_i) = \mu_i\)</span>, <span class="math inline">\(g(\mu_i) = \eta_i = {\bf x}_i'\boldsymbol \beta\)</span>, <span class="math inline">\(\mu_i= g^{-1}(\eta_i) = g^{-1}({\bf x}_i'\boldsymbol \beta)\)</span>. Here <span class="math inline">\(\mu_i = \pi_i\)</span>, <span class="math inline">\(g(\cdot) = \text{logit}(\cdot)\)</span>.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1113,7 +1182,7 @@ balance       0.0055    0.00022    25.0 1.98e-137</code></pre>
 <section id="r-lab-multiple-logistic-regression" class="slide level2">
 <h2><span class="pink">R Lab</span> Multiple Logistic Regression</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a aria-hidden="true" tabindex="-1"></a>multi_logit_fit <span class="ot">&lt;-</span> <span class="fu">glm</span>(default <span class="sc">~</span> balance <span class="sc">+</span> <span class="fu">I</span>(income<span class="sc">/</span><span class="dv">1000</span>), <span class="at">data =</span> Default, </span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a aria-hidden="true" tabindex="-1"></a>multi_logit_fit <span class="ot">&lt;-</span> <span class="fu">glm</span>(default <span class="sc">~</span> balance <span class="sc">+</span> <span class="fu">I</span>(income<span class="sc">/</span><span class="dv">1000</span>), <span class="at">data =</span> Default,</span>
 <span id="cb24-2"><a aria-hidden="true" tabindex="-1"></a>                       <span class="at">family =</span> binomial)</span>
 <span id="cb24-3"><a aria-hidden="true" tabindex="-1"></a>summ_multi_logit_fit <span class="ot">&lt;-</span> <span class="fu">summary</span>(multi_logit_fit)</span>
 <span id="cb24-4"><a aria-hidden="true" tabindex="-1"></a>summ_multi_logit_fit<span class="sc">$</span>coefficients</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
@@ -1125,14 +1194,28 @@ I(income/1000)   0.02081   0.004985    4.17  2.99e-05</code></pre>
 </div>
 </div>
 <ul>
-<li><p><span class="math inline">\(\hat{\eta} = \text{logit}(\hat{\pi}) = \ln \left( \frac{\hat{\pi}}{1 - \hat{\pi}}\right) = -11.54 + 0.0056 \times \text{balance} + 0.021 \times \text{income}\)</span></p></li>
-<li><p>One with a credit card balance of $1,500 and an income of $40,000 has an estimated probability of default of <span class="math display">\[\hat{\pi} = \frac{1}{1+ \exp(-(-11.54 + 0.0056(1500) + 0.021(40)))} = 0.091\]</span></p></li>
+<li><p><span class="math inline">\(\hat{\eta} = \text{logit}(\hat{\pi}) = \ln \left( \frac{\hat{\pi}}{1 - \hat{\pi}}\right) = -11.54 + 0.0056 \times \text{balance} + 0.021 \times \frac{\text{income}}{1000}\)</span></p></li>
+<li><p>One with a credit card balance of $1,500 and an income of $40,000 has an estimated probability of default of <span class="math display">\[\hat{\pi} = \frac{1}{1+ \exp(-(-11.54 + 0.0056(1500) + 0.021(40)))} \approx 0.091\]</span></p></li>
 </ul>
 <div class="question">
-<p>Why we multiply the <code>income</code> coefficient by 40, rather than 40,000?</p>
+<ul>
+<li>Why do we multiply the <code>income</code> coefficient by 40, rather than 40,000?</li>
+<li>Does dividing income by 1,000 change the fitted probabilities?</li>
+</ul>
 </div>
 <aside class="notes">
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">predict</span>(multi_logit_fit, <span class="at">newdata =</span> <span class="fu">data.frame</span>(<span class="at">balance =</span> <span class="dv">1500</span>, <span class="at">income =</span> <span class="dv">40000</span>),</span>
+<span id="cb26-2"><a aria-hidden="true" tabindex="-1"></a>        <span class="at">type =</span> <span class="st">"response"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>     1 
+0.0964 </code></pre>
+</div>
+</div>
 <ul>
+<li>Income enters the model in thousands of dollars, so the manual calculation uses 40.</li>
+<li><code>predict()</code> takes the original income value; R applies <code>I(income/1000)</code> from the formula.</li>
+<li>Rescaling a predictor changes its coefficient, not the fitted probabilities.</li>
 <li>With unrounded coefficients the probability is 0.096.</li>
 </ul>
 <style type="text/css">
@@ -1147,19 +1230,129 @@ I(income/1000)   0.02081   0.004985    4.17  2.99e-05</code></pre>
           display:block!important;
       }</style></aside>
 </section>
+<section id="probability-surface" class="slide level2">
+<h2>Probability Surface</h2>
+<div class="columns">
+<div class="column" style="width:55%;">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="./images/16-logistic-reg/unnamed-chunk-23-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</div><div class="column" style="width:45%;">
+<ul>
+<li>Each white line joins <span class="math inline">\((x_1, x_2)\)</span> pairs with the <strong>same</strong> estimated probability (0.1, 0.3, 0.5, 0.7, 0.9).</li>
+<li>The lines are <strong>straight and parallel</strong> because the log-odds is linear in balance and income.</li>
+<li>Both coefficients are positive, so along a line a higher income is offset by a lower balance.</li>
+</ul>
+</div></div>
+<aside class="notes">
+<ul>
+<li>On each contour, <span class="math inline">\(\hat{\eta} = b_0 + b_1 x_1 + b_2 x_2\)</span> is constant, i.e., a straight line in the <span class="math inline">\((x_1, x_2)\)</span> plane.</li>
+<li>Balance dominates: the contours are nearly vertical because income has a small effect.</li>
+</ul>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="interaction-on-different-scales" class="slide level2">
+<h2>Interaction on Different Scales</h2>
+
+<img data-src="./images/16-logistic-reg/unnamed-chunk-24-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:90.0%"><ul>
+<li>The model has <strong>no</strong> interaction term, yet the effect of balance on the <strong>probability</strong> depends on income: interaction is <strong>scale-dependent</strong>.</li>
+</ul>
+<aside class="notes">
+<ul>
+<li><strong>Log-odds scale:</strong> parallel lines. The effect of <code>balance</code> on the log-odds of default does not depend on <code>income</code>.</li>
+<li><strong>Probability scale:</strong> nonparallel curves. The effect of <code>balance</code> on the probability of default depends on <code>income</code>, because the logistic curve is steepest near <span class="math inline">\(\pi = 0.5\)</span>.</li>
+<li>The absence of an interaction term does not imply the absence of interaction on the probability scale.</li>
+</ul>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="what-no-interaction-means" class="slide level2">
+<h2>What “No Interaction” Means</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 36%">
+<col style="width: 30%">
+<col style="width: 32%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Property</th>
+<th style="text-align: left;">Linear regression without interaction</th>
+<th style="text-align: left;">Logistic regression without interaction</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Parallel straight contours</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">Yes</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Constant partial slope on the linear predictor scale</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">Yes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Constant partial slope on the response mean scale</td>
+<td style="text-align: left;">Yes</td>
+<td style="text-align: left;">No</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Effect of <span class="math inline">\(X_1\)</span> on the conditional mean depends on <span class="math inline">\(X_2\)</span>?</td>
+<td style="text-align: left;">No</td>
+<td style="text-align: left;">Generally, yes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Effect of <span class="math inline">\(X_1\)</span> on the log-odds depends on <span class="math inline">\(X_2\)</span>?</td>
+<td style="text-align: left;">N/A</td>
+<td style="text-align: left;">No</td>
+</tr>
+</tbody>
+</table>
+<div class="fragment">
+<div class="alert">
+<p>In logistic regression, an interaction term (<span class="math inline">\(x_1 x_2\)</span>) means the <strong>odds ratio</strong> for <span class="math inline">\(x_1\)</span> depends on <span class="math inline">\(x_2\)</span>.</p>
+</div>
+</div>
+</section>
 <section id="r-lab-a-categorical-predictor-are-students-riskier" class="slide level2">
 <h2><span class="pink">R Lab</span> A Categorical Predictor: Are Students Riskier?</h2>
 <div class="columns">
 <div class="column" style="width:50%;">
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">glm</span>(default <span class="sc">~</span> student, <span class="at">data =</span> Default,</span>
-<span id="cb26-2"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">family =</span> binomial) <span class="sc">|&gt;</span> <span class="fu">coef</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">glm</span>(default <span class="sc">~</span> student, <span class="at">data =</span> Default,</span>
+<span id="cb28-2"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">family =</span> binomial) <span class="sc">|&gt;</span> <span class="fu">coef</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>(Intercept)  studentYes 
      -3.504       0.405 </code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">glm</span>(default <span class="sc">~</span> balance <span class="sc">+</span> student, <span class="at">data =</span> Default,</span>
-<span id="cb28-2"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">family =</span> binomial) <span class="sc">|&gt;</span> <span class="fu">coef</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">glm</span>(default <span class="sc">~</span> balance <span class="sc">+</span> student, <span class="at">data =</span> Default,</span>
+<span id="cb30-2"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">family =</span> binomial) <span class="sc">|&gt;</span> <span class="fu">coef</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>(Intercept)     balance  studentYes 
   -10.74950     0.00574    -0.71488 </code></pre>
@@ -1167,7 +1360,7 @@ I(income/1000)   0.02081   0.004985    4.17  2.99e-05</code></pre>
 </div>
 </div><div class="column" style="width:50%;">
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">tapply</span>(Default<span class="sc">$</span>balance, Default<span class="sc">$</span>student, mean)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">tapply</span>(Default<span class="sc">$</span>balance, Default<span class="sc">$</span>student, mean)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> No Yes 
 772 988 </code></pre>
@@ -1179,20 +1372,6 @@ I(income/1000)   0.02081   0.004985    4.17  2.99e-05</code></pre>
 <li><strong>Given balance</strong>: students have <em>lower</em> odds (<span class="math inline">\(e^{-0.715} = 0.49\)</span>).</li>
 <li>Students carry larger balances, and balance drives default: <strong>confounding</strong>. Marginal and partial effects can have opposite signs, as with collinear regressors in linear regression.</li>
 </ul>
-</section>
-<section id="summary-part-i" class="slide level2">
-<h2>Summary: Part I</h2>
-<ul>
-<li>Binary <span class="math inline">\(y\)</span>: model <span class="math inline">\(\pi(x) = P(y = 1 \mid x)\)</span> with <span class="math inline">\(\text{logit}(\pi) = \beta_0 + \beta_1x_1 + \cdots + \beta_kx_k\)</span>.</li>
-<li><span class="math inline">\(\beta_j\)</span>: change in <strong>log-odds</strong>; <span class="math inline">\(e^{\beta_j}\)</span>: <strong>odds ratio</strong> per unit of <span class="math inline">\(x_j\)</span> (others fixed).</li>
-<li>Estimation by maximum likelihood (IRLS); Wald <span class="math inline">\(z\)</span> tests and CIs, exponentiated for odds ratios.</li>
-<li><code>glm(y ~ x, family = binomial)</code>; <code>predict(..., type = "response")</code> for probabilities.</li>
-</ul>
-</section></section>
-<section>
-<section id="part-ii-deviance-binomial-responses-and-classification" class="title-slide slide level1 center">
-<h1>Part II: Deviance, Binomial Responses and Classification</h1>
-
 </section>
 <section id="deviance-and-likelihood-ratio-tests" class="slide level2">
 <h2>Deviance and Likelihood-Ratio Tests</h2>
@@ -1232,8 +1411,8 @@ I(income/1000)   0.02081   0.004985    4.17  2.99e-05</code></pre>
 <section id="r-lab-likelihood-ratio-test" class="slide level2">
 <h2><span class="pink">R Lab</span> Likelihood-Ratio Test</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a aria-hidden="true" tabindex="-1"></a>full_logit <span class="ot">&lt;-</span> <span class="fu">glm</span>(default <span class="sc">~</span> balance <span class="sc">+</span> income <span class="sc">+</span> student, <span class="at">data =</span> Default, <span class="at">family =</span> binomial)</span>
-<span id="cb32-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(logit_fit, full_logit, <span class="at">test =</span> <span class="st">"Chisq"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a aria-hidden="true" tabindex="-1"></a>full_logit <span class="ot">&lt;-</span> <span class="fu">glm</span>(default <span class="sc">~</span> balance <span class="sc">+</span> income <span class="sc">+</span> student, <span class="at">data =</span> Default, <span class="at">family =</span> binomial)</span>
+<span id="cb34-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(logit_fit, full_logit, <span class="at">test =</span> <span class="st">"Chisq"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Analysis of Deviance Table
 
@@ -1245,7 +1424,7 @@ Model 2: default ~ balance + income + student
 ---
 Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
 </div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="fu">AIC</span>(logit_fit), <span class="fu">AIC</span>(full_logit))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="fu">AIC</span>(logit_fit), <span class="fu">AIC</span>(full_logit))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 1600 1580</code></pre>
 </div>
@@ -1253,225 +1432,6 @@ Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</code></pre>
 <ul>
 <li><span class="math inline">\(G^2 = 1596.5 - 1571.5 = 24.9\)</span> on 2 df (<span class="math inline">\(p &lt; 0.001\)</span>): income and student together improve the model with balance.</li>
 <li>AIC agrees: 1600.5 vs.&nbsp;1579.5.</li>
-</ul>
-</section>
-<section id="multiple-binary-outcomes" class="slide level2">
-<h2>Multiple Binary Outcomes</h2>
-<ul>
-<li><p>So far we consider only <strong>one</strong> binary outcome for each combination of predictors.</p></li>
-<li><p>Often we have <strong>repeated</strong> observations or trials at each level of the regressors.</p></li>
-<li><p>Originally, at <span class="math inline">\(X = x_i\)</span>, we have one single observation <span class="math inline">\(y_i = 0\)</span> or <span class="math inline">\(1\)</span>.</p></li>
-<li><p>Now, at <span class="math inline">\(X = x_i\)</span>, we have <span class="math inline">\(m_i\)</span> trials and <span class="math inline">\(y_i\)</span> of them are ones (successes).</p></li>
-<li><p>Let <span class="math inline">\(y_{i,j}\)</span> be an indicator (Bernoulli) variable taking value <span class="math inline">\(0\)</span> or <span class="math inline">\(1\)</span> for the <span class="math inline">\(j\)</span>-th trial at <span class="math inline">\(x_i\)</span>.</p></li>
-<li><p><span class="math inline">\(y_i = y_{i,1} + y_{i,2} + \cdots + y_{i, m_i} = \sum_{j=1}^{m_i} y_{i,j}\)</span>.</p></li>
-</ul>
-</section>
-<section id="bernoulli-to-binomial" class="slide level2">
-<h2>Bernoulli to binomial</h2>
-<ul>
-<li>Example:
-<ul>
-<li>4 dosages of a combination of drugs, <span class="math inline">\((10, 15, 20, 25)\)</span></li>
-<li>10 patients for each dosage</li>
-<li>see how dosage level affects the number of cure of some disease among patients</li>
-</ul></li>
-<li><span class="math inline">\(i = 1, 2, 3, 4\)</span>, <span class="math inline">\(x_1 = 10, \dots, x_4 = 25\)</span>, <span class="math inline">\(n = 4\)</span></li>
-<li><span class="math inline">\(m_i = 10\)</span> for each <span class="math inline">\(i\)</span></li>
-<li><span class="math inline">\(y_i = y_{i, 1} + \cdots + y_{i, 10}\)</span> is the number of patients whose disease is cured at <span class="math inline">\(i\)</span>-th dosage, where <span class="math inline">\(y_{i, j} = 1\)</span> if <span class="math inline">\(j\)</span>-th patient is cured, <span class="math inline">\(0\)</span> otherwise.</li>
-</ul>
-<div class="question">
-<p>What is our response and any distribution can be used to model that?</p>
-</div>
-<aside class="notes">
-<ul>
-<li>So far we consider only <strong>one</strong> binary outcome for each combination of predictors, and the response is Bernoulli distributed.</li>
-<li>Often we have more than one or <strong>repeated</strong> observations or trials at each level of the <span class="math inline">\(x\)</span> variables.</li>
-<li>Originally, at <span class="math inline">\(X = x_i\)</span>, we have one single observation <span class="math inline">\(y_i = 0\)</span> or <span class="math inline">\(1\)</span>. Now, at <span class="math inline">\(X = x_i\)</span>, we have <span class="math inline">\(m_i\)</span> trials and <span class="math inline">\(s_i\)</span> of them are ones (successes).
-<ul>
-<li>Regressors are dosages of a combination of drugs and a success represents a cure of a disease.</li>
-</ul></li>
-</ul>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="binomial-responses" class="slide level2">
-<h2>Binomial Responses</h2>
-<ul>
-<li><p>The responses <span class="math inline">\(Y_i \sim binomial(m_i, \pi_i)\)</span>.</p></li>
-<li><p>Assume <span class="math inline">\(Y_1, Y_2, \dots, Y_n\)</span> are independent. ( <span class="math inline">\(m_i\)</span> trials, <span class="math inline">\(y_{i, 1}, \dots, y_{i, m_i}\)</span>, are independent too by the definition of a binomial experiment )</p></li>
-</ul>
-<p><br></p>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th style="text-align: center;">Number of trials</th>
-<th style="text-align: center;">Number of successes</th>
-<th style="text-align: center;">Regressors</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: center;"><span class="math inline">\(m_1\)</span></td>
-<td style="text-align: center;"><span class="math inline">\(y_1\)</span></td>
-<td style="text-align: center;"><span class="math inline">\(x_{11}, x_{12}, \dots, x_{1k}\)</span></td>
-</tr>
-<tr class="even">
-<td style="text-align: center;"><span class="math inline">\(m_2\)</span></td>
-<td style="text-align: center;"><span class="math inline">\(y_2\)</span></td>
-<td style="text-align: center;"><span class="math inline">\(x_{21}, x_{22}, \dots, x_{2k}\)</span></td>
-</tr>
-<tr class="odd">
-<td style="text-align: center;"><span class="math inline">\(\vdots\)</span></td>
-<td style="text-align: center;"><span class="math inline">\(\vdots\)</span></td>
-<td style="text-align: center;"><span class="math inline">\(\vdots\)</span></td>
-</tr>
-<tr class="even">
-<td style="text-align: center;"><span class="math inline">\(m_n\)</span></td>
-<td style="text-align: center;"><span class="math inline">\(y_n\)</span></td>
-<td style="text-align: center;"><span class="math inline">\(x_{n1}, x_{n2}, \dots, x_{nk}\)</span></td>
-</tr>
-</tbody>
-</table>
-<aside class="notes">
-<ul>
-<li><span class="math inline">\(Pr(Y_i = y_i) = {m_i \choose y_i} \pi_i^{y_i} (1-\pi_i)^{m_i - y_i}\)</span></li>
-<li><span class="math inline">\(E[Y_i] = m_i\pi_i\)</span></li>
-<li><span class="math inline">\(\mathrm{Var}[Y_i] = m_i\pi_i(1-\pi_i)\)</span></li>
-</ul>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="r-lab-strength-of-fastener-lra-13.3" class="slide level2">
-<h2><span class="pink">R Lab</span> <a href="./data/data-prob-13-3.csv">Strength of Fastener</a> (LRA 13.3)</h2>
-<ul>
-<li><p>The compressive strength of an alloy fastener used in aircraft construction is being studied.</p></li>
-<li><p>Ten loads were selected over the range 2500 – 4300 psi and a number of fasteners were tested at those loads.</p></li>
-<li><p>The numbers of fasteners failing at each load were recorded.</p></li>
-</ul>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a aria-hidden="true" tabindex="-1"></a>fastener <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"./data/data-prob-13-3.csv"</span>)</span>
-<span id="cb36-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(fastener) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"load"</span>, <span class="st">"m"</span>, <span class="st">"y"</span>)</span>
-<span id="cb36-3"><a aria-hidden="true" tabindex="-1"></a>fastener</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>   load   m  y
-1  2500  50 10
-2  2700  70 17
-3  2900 100 30
-4  3100  60 21
-5  3300  40 18
-6  3500  85 43
-7  3700  90 54
-8  3900  50 33
-9  4100  80 60
-10 4300  65 51</code></pre>
-</div>
-</div>
-</section>
-<section id="r-lab-binomial-response-logistic-regression" class="slide level2">
-<h2><span class="pink">R Lab</span> Binomial Response Logistic Regression</h2>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a aria-hidden="true" tabindex="-1"></a>binom_fit <span class="ot">&lt;-</span> <span class="fu">glm</span>(<span class="fu">cbind</span>(y, m <span class="sc">-</span> y) <span class="sc">~</span> load,  <span class="co">#&lt;&lt;</span></span>
-<span id="cb38-2"><a aria-hidden="true" tabindex="-1"></a>                 <span class="at">data =</span> fastener, <span class="at">family =</span> binomial)</span>
-<span id="cb38-3"><a aria-hidden="true" tabindex="-1"></a>binom_summ <span class="ot">&lt;-</span> <span class="fu">summary</span>(binom_fit)</span>
-<span id="cb38-4"><a aria-hidden="true" tabindex="-1"></a>binom_summ<span class="sc">$</span>coef</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>            Estimate Std. Error z value Pr(&gt;|z|)
-(Intercept) -5.33971   0.545693   -9.79 1.30e-22
-load         0.00155   0.000158    9.83 8.45e-23</code></pre>
-</div>
-</div>
-<p><span class="math display">\[\hat{\pi} = \frac{e^{-5.34 + 0.0015x}}{1 + e^{-5.34 + 0.0015x}}\]</span></p>
-<ul>
-<li>Each additional 100 psi multiplies the odds of failure by <span class="math inline">\(e^{100(0.00155)} = 1.17\)</span>.</li>
-<li>The load with a 50% failure probability: <span class="math inline">\(\hat{x}_{50} = -\hat{\beta}_0/\hat{\beta}_1 \approx 3448\)</span> psi.</li>
-</ul>
-<aside class="notes">
-<p>The complete test data are shown below.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
-<section id="r-lab-fastener-fit-and-goodness-of-fit" class="slide level2">
-<h2><span class="pink">R Lab</span> Fastener: Fit and Goodness of Fit</h2>
-<div class="columns">
-<div class="column" style="width:50%;">
-<div class="cell" data-layout-align="center">
-<div class="cell-output-display">
-<div class="quarto-figure quarto-figure-center">
-<figure>
-<p><img data-src="./images/16-logistic-reg/unnamed-chunk-27-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%"></p>
-</figure>
-</div>
-</div>
-</div>
-</div><div class="column" style="width:50%;">
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">deviance =</span> <span class="fu">deviance</span>(binom_fit),</span>
-<span id="cb40-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">df =</span> <span class="fu">df.residual</span>(binom_fit),</span>
-<span id="cb40-3"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">p_value =</span> <span class="fu">pchisq</span>(<span class="fu">deviance</span>(binom_fit),</span>
-<span id="cb40-4"><a aria-hidden="true" tabindex="-1"></a>                   <span class="fu">df.residual</span>(binom_fit),</span>
-<span id="cb40-5"><a aria-hidden="true" tabindex="-1"></a>                   <span class="at">lower.tail =</span> <span class="cn">FALSE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>deviance       df  p_value 
-   0.372    8.000    1.000 </code></pre>
-</div>
-</div>
-</div></div>
-<ul>
-<li>With binomial (grouped) data, the residual deviance <span class="math inline">\(\approx \chi^2_{n-p}\)</span> if the model is adequate.</li>
-<li>Deviance <span class="math inline">\(= 0.37\)</span> on 8 df (<span class="math inline">\(p \approx 1\)</span>): <strong>no evidence of lack of fit</strong>.</li>
-</ul>
-</section>
-<section id="other-link-functions" class="slide level2">
-<h2>Other Link Functions</h2>
-<ul>
-<li>Any increasing function <span class="math inline">\(g\)</span> mapping <span class="math inline">\((0, 1)\)</span> to <span class="math inline">\((-\infty, \infty)\)</span> can serve as the link <span class="math inline">\(g(\pi) = {\bf x}'\boldsymbol \beta\)</span>:
-<ul>
-<li><strong>logit</strong>: <span class="math inline">\(\ln\frac{\pi}{1-\pi}\)</span> (odds-ratio interpretation)</li>
-<li><strong>probit</strong>: <span class="math inline">\(\Phi^{-1}(\pi)\)</span> (standard normal quantile)</li>
-<li><strong>complementary log-log</strong>: <span class="math inline">\(\ln[-\ln(1-\pi)]\)</span> (asymmetric)</li>
-</ul></li>
-</ul>
-<div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a aria-hidden="true" tabindex="-1"></a>fits <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">logit =</span> binom_fit,</span>
-<span id="cb42-2"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">probit =</span> <span class="fu">update</span>(binom_fit, <span class="at">family =</span> <span class="fu">binomial</span>(<span class="at">link =</span> <span class="st">"probit"</span>)),</span>
-<span id="cb42-3"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">cloglog =</span> <span class="fu">update</span>(binom_fit, <span class="at">family =</span> <span class="fu">binomial</span>(<span class="at">link =</span> <span class="st">"cloglog"</span>)))</span>
-<span id="cb42-4"><a aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">t</span>(<span class="fu">sapply</span>(fits, <span class="cf">function</span>(f) <span class="fu">c</span>(<span class="fu">coef</span>(f), <span class="at">deviance =</span> <span class="fu">deviance</span>(f), <span class="at">AIC =</span> <span class="fu">AIC</span>(f)))), <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>        (Intercept)    load deviance  AIC
-logit         -5.34 0.00155    0.372 49.1
-probit        -3.27 0.00095    0.437 49.2
-cloglog       -4.19 0.00109    0.687 49.4</code></pre>
-</div>
-</div>
-<ul>
-<li>All three fit the fastener data almost equally well; logit is preferred for its odds-ratio interpretation.</li>
 </ul>
 </section></section>
 <section>
@@ -1500,44 +1460,61 @@ cloglog       -4.19 0.00109    0.687 49.4</code></pre>
 <section id="sensitivity-and-specificity" class="slide level2">
 <h2>Sensitivity and Specificity</h2>
 <table class="caption-top">
-<colgroup>
-<col style="width: 27%">
-<col style="width: 36%">
-<col style="width: 36%">
-</colgroup>
 <thead>
 <tr class="header">
-<th></th>
-<th>0</th>
-<th>1</th>
+<th style="text-align: center;">Predicted / Actual</th>
+<th style="text-align: center;">Actual 0 (Negative)</th>
+<th style="text-align: center;">Actual 1 (Positive)</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><strong>Labeled 0</strong></td>
-<td><strong>True Negative (TN)</strong></td>
-<td><strong>False Negative (FN)</strong></td>
+<td style="text-align: center;"><strong>Predicted 0</strong></td>
+<td style="text-align: center;">True Negative (TN)</td>
+<td style="text-align: center;">False Negative (FN)</td>
 </tr>
 <tr class="even">
-<td><strong>Labeled 1</strong></td>
-<td><strong>False Positive (FP)</strong></td>
-<td><strong>True Positive (TP)</strong></td>
+<td style="text-align: center;"><strong>Predicted 1</strong></td>
+<td style="text-align: center;">False Positive (FP)</td>
+<td style="text-align: center;">True Positive (TP)</td>
 </tr>
 </tbody>
 </table>
 <p><br></p>
 <ul>
-<li><p><strong>Sensitivity (True Positive Rate)</strong> <span class="math inline">\(= P( \text{Labeled 1} \mid \text{1}) = \frac{TP}{TP+FN}\)</span></p></li>
-<li><p><strong>Specificity (True Negative Rate)</strong> <span class="math inline">\(= P( \text{Labeled 0} \mid \text{0}) = \frac{TN}{FP+TN}\)</span></p></li>
-<li><p><strong>Accuracy</strong> <span class="math inline">\(= \frac{TP + TN}{TP+FN+FP+TN}\)</span> <!-- - **F1 score** $= \frac{2TP}{2TP+FP+FN}$ --></p></li>
-<li><p>More on <a href="https://en.wikipedia.org/wiki/Sensitivity_and_specificity">Wiki page</a></p></li>
+<li><p><strong>Sensitivity (True Positive Rate)</strong> <span class="math inline">\(P(\hat{Y}=1 \mid Y=1) \approx \frac{TP}{TP+FN}\)</span>: proportion of actual positives correctly classified.</p></li>
+<li><p><strong>Specificity (True Negative Rate)</strong> <span class="math inline">\(P(\hat{Y}=0 \mid Y=0) \approx \frac{TN}{TN+FP}\)</span>: proportion of actual negatives correctly classified.</p></li>
+<li><p><strong>Accuracy</strong> <span class="math inline">\(P(\hat{Y}=Y) \approx \frac{TP+TN}{TP+FN+FP+TN}\)</span>: proportion of all observations correctly classified.</p></li>
 </ul>
+<div class="fragment">
+<div class="question">
+<p>A classifier achieves 97% accuracy but has a sensitivity of 0%. Is this a good classifier?</p>
+</div>
+<aside class="notes">
+<ul>
+<li>High accuracy does not necessarily imply good classification, particularly when the classes are imbalanced: predicting “No default” for everyone gives 96.7% accuracy on the <code>Default</code> data.</li>
+<li>For the credit card example, a positive case is a customer who defaults.</li>
+<li>The ratios from the confusion matrix are empirical estimates of the corresponding probabilities.</li>
+<li>More on the <a href="https://en.wikipedia.org/wiki/Sensitivity_and_specificity">Wikipedia page</a>.</li>
+</ul>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
 </section>
 <section id="r-lab-confusion-matrix" class="slide level2">
 <h2><span class="pink">R Lab</span> Confusion Matrix</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb44"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb44-1"><a aria-label="1"></a>pred_prob <span class="ot">&lt;-</span> <span class="fu">predict</span>(logit_fit, <span class="at">type =</span> <span class="st">"response"</span>)</span>
-<span id="cb44-2"><a aria-label="2"></a><span class="fu">table</span>(pred_prob <span class="sc">&gt;</span> <span class="fl">0.5</span>, Default<span class="sc">$</span>default)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a aria-label="1"></a>pred_prob <span class="ot">&lt;-</span> <span class="fu">predict</span>(logit_fit, <span class="at">type =</span> <span class="st">"response"</span>)</span>
+<span id="cb38-2"><a aria-label="2"></a><span class="fu">table</span>(pred_prob <span class="sc">&gt;</span> <span class="fl">0.5</span>, Default<span class="sc">$</span>default)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>       
           No  Yes
@@ -1553,26 +1530,26 @@ cloglog       -4.19 0.00109    0.687 49.4</code></pre>
 </ul></li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a aria-hidden="true" tabindex="-1"></a>caret<span class="sc">::</span><span class="fu">confusionMatrix</span>()</span>
-<span id="cb46-2"><a aria-hidden="true" tabindex="-1"></a>yardstick<span class="sc">::</span><span class="fu">conf_mat</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a aria-hidden="true" tabindex="-1"></a>caret<span class="sc">::</span><span class="fu">confusionMatrix</span>()</span>
+<span id="cb40-2"><a aria-hidden="true" tabindex="-1"></a>yardstick<span class="sc">::</span><span class="fu">conf_mat</span>()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <aside class="notes">
 <ul>
 <li><a href="https://topepo.github.io/caret/">caret</a> package (<strong>C</strong>lassification <strong>A</strong>nd <strong>RE</strong>gression <strong>T</strong>raining) provides tools for predictive modeling.</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb47"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb47-1"><a aria-hidden="true" tabindex="-1"></a><span class="do">## Classification And REgression Training</span></span>
-<span id="cb47-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(caret) </span>
-<span id="cb47-3"><a aria-hidden="true" tabindex="-1"></a>caret<span class="sc">::</span><span class="fu">confusionMatrix</span>(<span class="at">data =</span> a factor of predicted classes, </span>
-<span id="cb47-4"><a aria-hidden="true" tabindex="-1"></a>                       <span class="at">reference =</span> a factor of classes to be used as the true results)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a aria-hidden="true" tabindex="-1"></a><span class="do">## Classification And REgression Training</span></span>
+<span id="cb41-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(caret)</span>
+<span id="cb41-3"><a aria-hidden="true" tabindex="-1"></a>caret<span class="sc">::</span><span class="fu">confusionMatrix</span>(<span class="at">data =</span> a factor of predicted classes,</span>
+<span id="cb41-4"><a aria-hidden="true" tabindex="-1"></a>                       <span class="at">reference =</span> a factor of classes to be used as the true results)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <ul>
 <li><a href="https://yardstick.tidymodels.org/index.html">yardstick</a> is a package of <a href="https://www.tidymodels.org/">tidymodels</a> for estimating how well models are working.</li>
 </ul>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a aria-label="1"></a>yardstick<span class="sc">::</span><span class="fu">conf_mat</span>(<span class="at">data =</span> a data frame, </span>
-<span id="cb48-2"><a aria-label="2"></a>                    <span class="at">truth =</span> true class column that is a factor,</span>
-<span id="cb48-3"><a aria-label="3"></a>                    <span class="at">estimate =</span> predicted class column that is a factor)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb42"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a aria-label="1"></a>yardstick<span class="sc">::</span><span class="fu">conf_mat</span>(<span class="at">data =</span> a data frame,</span>
+<span id="cb42-2"><a aria-label="2"></a>                    <span class="at">truth =</span> true class column that is a factor,</span>
+<span id="cb42-3"><a aria-label="3"></a>                    <span class="at">estimate =</span> predicted class column that is a factor)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <style type="text/css">
         span.MJX_Assistive_MathML {
@@ -1589,13 +1566,13 @@ cloglog       -4.19 0.00109    0.687 49.4</code></pre>
 <section id="r-lab-choosing-the-threshold" class="slide level2">
 <h2><span class="pink">R Lab</span> Choosing the Threshold</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb49"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb49-1"><a aria-hidden="true" tabindex="-1"></a>y_obs <span class="ot">&lt;-</span> Default<span class="sc">$</span>default <span class="sc">==</span> <span class="st">"Yes"</span></span>
-<span id="cb49-2"><a aria-hidden="true" tabindex="-1"></a>metrics <span class="ot">&lt;-</span> <span class="cf">function</span>(th) {</span>
-<span id="cb49-3"><a aria-hidden="true" tabindex="-1"></a>  y_hat <span class="ot">&lt;-</span> pred_prob <span class="sc">&gt;</span> th</span>
-<span id="cb49-4"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">threshold =</span> th, <span class="at">sensitivity =</span> <span class="fu">mean</span>(y_hat[y_obs]),</span>
-<span id="cb49-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">specificity =</span> <span class="fu">mean</span>(<span class="sc">!</span>y_hat[<span class="sc">!</span>y_obs]), <span class="at">accuracy =</span> <span class="fu">mean</span>(y_hat <span class="sc">==</span> y_obs))</span>
-<span id="cb49-6"><a aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb49-7"><a aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">rbind</span>(<span class="fu">metrics</span>(<span class="fl">0.5</span>), <span class="fu">metrics</span>(<span class="fl">0.2</span>)), <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb43"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb43-1"><a aria-hidden="true" tabindex="-1"></a>y_obs <span class="ot">&lt;-</span> Default<span class="sc">$</span>default <span class="sc">==</span> <span class="st">"Yes"</span></span>
+<span id="cb43-2"><a aria-hidden="true" tabindex="-1"></a>metrics <span class="ot">&lt;-</span> <span class="cf">function</span>(th) {</span>
+<span id="cb43-3"><a aria-hidden="true" tabindex="-1"></a>  y_hat <span class="ot">&lt;-</span> pred_prob <span class="sc">&gt;</span> th</span>
+<span id="cb43-4"><a aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">threshold =</span> th, <span class="at">sensitivity =</span> <span class="fu">mean</span>(y_hat[y_obs]),</span>
+<span id="cb43-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">specificity =</span> <span class="fu">mean</span>(<span class="sc">!</span>y_hat[<span class="sc">!</span>y_obs]), <span class="at">accuracy =</span> <span class="fu">mean</span>(y_hat <span class="sc">==</span> y_obs))</span>
+<span id="cb43-6"><a aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb43-7"><a aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">rbind</span>(<span class="fu">metrics</span>(<span class="fl">0.5</span>), <span class="fu">metrics</span>(<span class="fl">0.2</span>)), <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>     threshold sensitivity specificity accuracy
 [1,]       0.5       0.300       0.996    0.973
@@ -1613,39 +1590,47 @@ cloglog       -4.19 0.00109    0.687 49.4</code></pre>
 <section id="r-lab-receiver-operating-characteristic-roc-curve" class="slide level2">
 <h2><span class="pink">R Lab</span> Receiver Operating Characteristic (ROC) Curve</h2>
 <ul>
-<li><strong>Receiver operating characteristic (ROC) curve</strong> plots True Positive Rate (Sensitivity) vs.&nbsp;False Positive Rate (1 - Specificity)</li>
-<li>Packages: <a href="http://ipa-tys.github.io/ROCR/">ROCR</a>, <a href="https://web.expasy.org/pROC/">pROC</a>, <a href="https://yardstick.tidymodels.org/reference/roc_curve.html">yardstick::roc_curve()</a></li>
+<li>An <strong>ROC curve</strong> plots True Positive Rate (sensitivity) against False Positive Rate (1 - specificity) across <strong>all</strong> thresholds.</li>
+<li>Each threshold gives one <span class="math inline">\((\text{FPR}, \text{TPR})\)</span> point; a curve closer to the upper-left corner discriminates better.</li>
 </ul>
 <div class="columns">
-<div class="column" style="width:50%;">
+<div class="column" style="width:45%;">
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb51"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb51-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ROCR)</span>
-<span id="cb51-2"><a aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb51-3"><a aria-hidden="true" tabindex="-1"></a><span class="co"># create an object of class prediction </span></span>
-<span id="cb51-4"><a aria-hidden="true" tabindex="-1"></a>pred <span class="ot">&lt;-</span> ROCR<span class="sc">::</span><span class="fu">prediction</span>(</span>
-<span id="cb51-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">predictions =</span> pred_prob, </span>
-<span id="cb51-6"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">labels =</span> Default<span class="sc">$</span>default)</span>
-<span id="cb51-7"><a aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb51-8"><a aria-hidden="true" tabindex="-1"></a><span class="co"># calculates the ROC curve</span></span>
-<span id="cb51-9"><a aria-hidden="true" tabindex="-1"></a>roc <span class="ot">&lt;-</span> ROCR<span class="sc">::</span><span class="fu">performance</span>(</span>
-<span id="cb51-10"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">prediction.obj =</span> pred, </span>
-<span id="cb51-11"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">measure =</span> <span class="st">"tpr"</span>,</span>
-<span id="cb51-12"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">x.measure =</span> <span class="st">"fpr"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb45"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb45-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ROCR)</span>
+<span id="cb45-2"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-3"><a aria-hidden="true" tabindex="-1"></a><span class="co"># create a prediction object</span></span>
+<span id="cb45-4"><a aria-hidden="true" tabindex="-1"></a>pred <span class="ot">&lt;-</span> ROCR<span class="sc">::</span><span class="fu">prediction</span>(</span>
+<span id="cb45-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">predictions =</span> pred_prob,</span>
+<span id="cb45-6"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">labels =</span> Default<span class="sc">$</span>default,</span>
+<span id="cb45-7"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">label.ordering =</span> <span class="fu">c</span>(<span class="st">"No"</span>, <span class="st">"Yes"</span>))</span>
+<span id="cb45-8"><a aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-9"><a aria-hidden="true" tabindex="-1"></a><span class="co"># calculate the ROC curve</span></span>
+<span id="cb45-10"><a aria-hidden="true" tabindex="-1"></a>roc <span class="ot">&lt;-</span> ROCR<span class="sc">::</span><span class="fu">performance</span>(</span>
+<span id="cb45-11"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">prediction.obj =</span> pred,</span>
+<span id="cb45-12"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">measure =</span> <span class="st">"tpr"</span>,</span>
+<span id="cb45-13"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">x.measure =</span> <span class="st">"fpr"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
-</div><div class="column" style="width:50%;">
+</div><div class="column" style="width:55%;">
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(roc, <span class="at">colorize =</span> <span class="cn">TRUE</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="./images/16-logistic-reg/unnamed-chunk-36-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%"></p>
+<p><img data-src="./images/16-logistic-reg/unnamed-chunk-34-1.png" class="quarto-figure quarto-figure-center" style="width:90.0%"></p>
 </figure>
 </div>
 </div>
 </div>
 </div></div>
 <aside class="notes">
-<p>https://rviews.rstudio.com/2019/03/01/some-r-packages-for-roc-curves/ .footnote[ .small[ <sup>+</sup>Originally developed for operators of military radar receivers, hence the name.]]</p>
+<ul>
+<li>Each threshold produces a confusion matrix, from which we compute TPR and FPR.</li>
+<li>As the threshold decreases, both TPR and FPR increase (never decrease).</li>
+<li>The upper-left corner is perfect classification (sensitivity = specificity = 1); the dashed diagonal is random guessing.</li>
+<li>The colors along the curve show the thresholds.</li>
+<li>An ROC curve evaluates discrimination across thresholds, not performance at a single threshold.</li>
+<li>ROC analysis was originally developed for radar signal detection, hence the name.</li>
+<li>Other packages: <a href="https://web.expasy.org/pROC/">pROC</a>, <a href="https://yardstick.tidymodels.org/reference/roc_curve.html">yardstick::roc_curve()</a>.</li>
+</ul>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1660,69 +1645,48 @@ cloglog       -4.19 0.00109    0.687 49.4</code></pre>
 </section>
 <section id="r-lab-area-under-curve-auc" class="slide level2">
 <h2><span class="pink">R Lab</span> Area Under Curve (AUC)</h2>
-<p>Find the area under the curve:</p>
 <div class="columns">
 <div class="column" style="width:40%;">
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb53"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb53-1"><a aria-hidden="true" tabindex="-1"></a><span class="do">## object of class 'performance'</span></span>
-<span id="cb53-2"><a aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb53-3"><a aria-hidden="true" tabindex="-1"></a>auc <span class="ot">&lt;-</span> ROCR<span class="sc">::</span><span class="fu">performance</span>(</span>
-<span id="cb53-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">prediction.obj =</span> pred, </span>
-<span id="cb53-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">measure =</span> <span class="st">"auc"</span>)</span>
-<span id="cb53-6"><a aria-hidden="true" tabindex="-1"></a>auc<span class="sc">@</span>y.values</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb46"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb46-1"><a aria-hidden="true" tabindex="-1"></a><span class="do">## object of class 'performance'</span></span>
+<span id="cb46-2"><a aria-hidden="true" tabindex="-1"></a>auc <span class="ot">&lt;-</span> ROCR<span class="sc">::</span><span class="fu">performance</span>(</span>
+<span id="cb46-3"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">prediction.obj =</span> pred,</span>
+<span id="cb46-4"><a aria-hidden="true" tabindex="-1"></a>    <span class="at">measure =</span> <span class="st">"auc"</span>)</span>
+<span id="cb46-5"><a aria-hidden="true" tabindex="-1"></a>auc<span class="sc">@</span>y.values</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[[1]]
 [1] 0.948</code></pre>
 </div>
 </div>
+<ul>
+<li><strong>AUC</strong> = probability that a randomly chosen defaulter gets a higher <span class="math inline">\(\hat{\pi}\)</span> than a randomly chosen non-defaulter.</li>
+<li>AUC = 0.5: random guessing; AUC = 1: perfect separation.</li>
+</ul>
 </div><div class="column" style="width:60%;">
 <div class="cell" data-layout-align="center">
 <div class="cell-output-display">
 <div class="quarto-figure quarto-figure-center">
 <figure>
-<p><img data-src="./images/16-logistic-reg/unnamed-chunk-38-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%"></p>
+<p><img data-src="./images/16-logistic-reg/unnamed-chunk-36-1.png" class="quarto-figure quarto-figure-center" style="width:85.0%"></p>
 </figure>
 </div>
 </div>
 </div>
 </div></div>
 </section>
-<section id="r-lab-roc-curve-comparison" class="slide level2">
-<h2><span class="pink">R Lab</span> ROC Curve Comparison</h2>
-<div class="question">
-<p>Which model performs better?</p>
-</div>
-<div class="alert">
-<p>Remember! Compare the candidates using the test data.</p>
-</div>
-
-<img data-src="./images/16-logistic-reg/unnamed-chunk-39-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:62.0%"><aside class="notes">
-
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-</section>
 <section id="r-lab-comparing-models-on-test-data" class="slide level2">
 <h2><span class="pink">R Lab</span> Comparing Models on Test Data</h2>
 <div class="cell" data-layout-align="center">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb55"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb55-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">4780</span>)</span>
-<span id="cb55-2"><a aria-hidden="true" tabindex="-1"></a>train_id <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">nrow</span>(Default), <span class="fl">0.8</span> <span class="sc">*</span> <span class="fu">nrow</span>(Default))</span>
-<span id="cb55-3"><a aria-hidden="true" tabindex="-1"></a>train <span class="ot">&lt;-</span> Default[train_id, ]; test <span class="ot">&lt;-</span> Default[<span class="sc">-</span>train_id, ]</span>
-<span id="cb55-4"><a aria-hidden="true" tabindex="-1"></a>m1 <span class="ot">&lt;-</span> <span class="fu">glm</span>(default <span class="sc">~</span> balance, <span class="at">data =</span> train, <span class="at">family =</span> binomial)</span>
-<span id="cb55-5"><a aria-hidden="true" tabindex="-1"></a>m3 <span class="ot">&lt;-</span> <span class="fu">glm</span>(default <span class="sc">~</span> balance <span class="sc">+</span> income <span class="sc">+</span> student, <span class="at">data =</span> train, <span class="at">family =</span> binomial)</span>
-<span id="cb55-6"><a aria-hidden="true" tabindex="-1"></a>test_auc <span class="ot">&lt;-</span> <span class="cf">function</span>(m) {</span>
-<span id="cb55-7"><a aria-hidden="true" tabindex="-1"></a>  pr <span class="ot">&lt;-</span> ROCR<span class="sc">::</span><span class="fu">prediction</span>(<span class="fu">predict</span>(m, test, <span class="at">type =</span> <span class="st">"response"</span>), test<span class="sc">$</span>default)</span>
-<span id="cb55-8"><a aria-hidden="true" tabindex="-1"></a>  ROCR<span class="sc">::</span><span class="fu">performance</span>(pr, <span class="st">"auc"</span>)<span class="sc">@</span>y.values[[<span class="dv">1</span>]]</span>
-<span id="cb55-9"><a aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb55-10"><a aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">balance_only =</span> <span class="fu">test_auc</span>(m1), <span class="at">three_predictors =</span> <span class="fu">test_auc</span>(m3)), <span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb48"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb48-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">4780</span>)</span>
+<span id="cb48-2"><a aria-hidden="true" tabindex="-1"></a>train_id <span class="ot">&lt;-</span> <span class="fu">sample</span>(<span class="fu">nrow</span>(Default), <span class="fl">0.8</span> <span class="sc">*</span> <span class="fu">nrow</span>(Default))</span>
+<span id="cb48-3"><a aria-hidden="true" tabindex="-1"></a>train <span class="ot">&lt;-</span> Default[train_id, ]; test <span class="ot">&lt;-</span> Default[<span class="sc">-</span>train_id, ]</span>
+<span id="cb48-4"><a aria-hidden="true" tabindex="-1"></a>m1 <span class="ot">&lt;-</span> <span class="fu">glm</span>(default <span class="sc">~</span> balance, <span class="at">data =</span> train, <span class="at">family =</span> binomial)</span>
+<span id="cb48-5"><a aria-hidden="true" tabindex="-1"></a>m3 <span class="ot">&lt;-</span> <span class="fu">glm</span>(default <span class="sc">~</span> balance <span class="sc">+</span> income <span class="sc">+</span> student, <span class="at">data =</span> train, <span class="at">family =</span> binomial)</span>
+<span id="cb48-6"><a aria-hidden="true" tabindex="-1"></a>test_auc <span class="ot">&lt;-</span> <span class="cf">function</span>(m) {</span>
+<span id="cb48-7"><a aria-hidden="true" tabindex="-1"></a>  pr <span class="ot">&lt;-</span> ROCR<span class="sc">::</span><span class="fu">prediction</span>(<span class="fu">predict</span>(m, test, <span class="at">type =</span> <span class="st">"response"</span>), test<span class="sc">$</span>default)</span>
+<span id="cb48-8"><a aria-hidden="true" tabindex="-1"></a>  ROCR<span class="sc">::</span><span class="fu">performance</span>(pr, <span class="st">"auc"</span>)<span class="sc">@</span>y.values[[<span class="dv">1</span>]]</span>
+<span id="cb48-9"><a aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb48-10"><a aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">c</span>(<span class="at">balance_only =</span> <span class="fu">test_auc</span>(m1), <span class="at">three_predictors =</span> <span class="fu">test_auc</span>(m3)), <span class="dv">4</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>    balance_only three_predictors 
            0.952            0.950 </code></pre>
@@ -1747,14 +1711,376 @@ cloglog       -4.19 0.00109    0.687 49.4</code></pre>
           display:block!important;
       }</style></aside>
 </section>
-<section id="summary-part-ii" class="slide level2">
-<h2>Summary: Part II</h2>
+<section id="r-lab-roc-curve-comparison" class="slide level2">
+<h2><span class="pink">R Lab</span> ROC Curve Comparison</h2>
+<div class="question">
+<p>Which model performs better?</p>
+</div>
+<div class="alert">
+<p>Remember! Compare the candidates using the test data.</p>
+</div>
+
+<img data-src="./images/16-logistic-reg/unnamed-chunk-38-1.png" class="quarto-figure quarto-figure-center r-stretch" style="width:50.0%"><aside class="notes">
 <ul>
+<li>The two test-set ROC curves nearly overlap: no practical gain from income and student for classification.</li>
+<li>When curves cross, one model is better at some thresholds and worse at others; AUC summarizes over all thresholds.</li>
+</ul>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section></section>
+<section>
+<section id="binomial-responses" class="title-slide slide level1 center">
+<h1>Binomial Responses</h1>
+
+</section>
+<section id="multiple-binary-outcomes" class="slide level2">
+<h2>Multiple Binary Outcomes</h2>
+<ul>
+<li><p>So far, each observation was a single binary outcome <span class="math inline">\(y_i = 0\)</span> or <span class="math inline">\(1\)</span> at <span class="math inline">\(X = x_i\)</span>.</p></li>
+<li><p>Often, we have <strong>repeated</strong> trials at the same combination of predictor values.</p></li>
+<li><p>Now, at <span class="math inline">\(X = x_i\)</span>, we have <span class="math inline">\(m_i\)</span> trials, of which <span class="math inline">\(y_i\)</span> are successes.</p></li>
+<li><p>Let <span class="math inline">\(Y_{ij}\)</span> be a Bernoulli random variable taking the value 0 or 1 for the <span class="math inline">\(j\)</span>-th trial at <span class="math inline">\(x_i\)</span>.</p></li>
+<li><p>Assume that the trials at <span class="math inline">\(x_i\)</span> are independent and have the same probability of success <span class="math inline">\(\pi_i\)</span>.</p></li>
+<li><p>The total number of successes is <span class="math display">\[Y_i = Y_{i1}+Y_{i2}+\cdots+Y_{im_i} = \sum_{j=1}^{m_i}Y_{ij}.\]</span></p></li>
+</ul>
+</section>
+<section id="example-drug-dosage-and-recovery" class="slide level2">
+<h2>Example: Drug Dosage and Recovery</h2>
+<ul>
+<li>How does drug dosage affect the probability of recovery?</li>
+<li>At each dosage level <span class="math inline">\(x_i\)</span>, observe <span class="math inline">\(m_i\)</span> patients and record the number who recover, <span class="math inline">\(y_i\)</span> (<span class="math inline">\(i = 1, \dots, 4\)</span>).</li>
+</ul>
+<div class="columns">
+<div class="column" style="width:45%;">
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th style="text-align: center;">Dosage (mg)</th>
+<th style="text-align: center;">Patients</th>
+<th style="text-align: center;">Recovered</th>
+<th style="text-align: center;">Proportion</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(x_i\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(m_i\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(y_i\)</span></td>
+<td style="text-align: center;"><span class="math inline">\(y_i/m_i\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">10</td>
+<td style="text-align: center;">20</td>
+<td style="text-align: center;">3</td>
+<td style="text-align: center;">0.15</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">20</td>
+<td style="text-align: center;">25</td>
+<td style="text-align: center;">7</td>
+<td style="text-align: center;">0.28</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;">30</td>
+<td style="text-align: center;">30</td>
+<td style="text-align: center;">15</td>
+<td style="text-align: center;">0.50</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;">40</td>
+<td style="text-align: center;">25</td>
+<td style="text-align: center;">18</td>
+<td style="text-align: center;">0.72</td>
+</tr>
+</tbody>
+</table>
+</div><div class="column" style="width:55%;">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="./images/16-logistic-reg/unnamed-chunk-39-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</div></div>
+<div class="question">
+<p>What is the response variable? What probability distribution can we use to model it?</p>
+</div>
+<aside class="notes">
+<ul>
+<li>These are illustrative data, not actual clinical trial data.</li>
+<li>Each patient’s outcome is binary: recovery or no recovery; the number of patients may differ across dosage levels.</li>
+<li>The response <span class="math inline">\(Y_i\)</span> is the number of patients who recover at dosage <span class="math inline">\(x_i\)</span>; <span class="math inline">\(y_i/m_i\)</span> estimates the recovery probability at that dosage.</li>
+<li>With independent trials and a common recovery probability within each dosage, <span class="math inline">\(Y_i \mid x_i \sim \text{Binomial}(m_i,\pi_i)\)</span>, and <span class="math inline">\(\pi_i\)</span> varies with dosage.</li>
+</ul>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="from-bernoulli-to-binomial" class="slide level2">
+<h2>From Bernoulli to Binomial</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<ul>
+<li><p>At each <span class="math inline">\(x_i\)</span>, the <span class="math inline">\(m_i\)</span> trials are independent with the same probability of success: <span class="math display">\[Y_{ij}\mid x_i \stackrel{\text{indep}}{\sim} \text{Bernoulli}(\pi_i), \quad j=1,\dots,m_i.\]</span></p></li>
+<li><p>The total number of successes: <span class="math display">\[Y_i=\sum_{j=1}^{m_i}Y_{ij} \;\Rightarrow\; Y_i\mid x_i \sim \text{Binomial}(m_i,\pi_i).\]</span></p></li>
+<li><p><span class="math inline">\(Y_1,\dots,Y_n\)</span> are conditionally independent.</p></li>
+<li><p><strong>Within a group</strong>: same probability of success. <strong>Across groups</strong>: possibly different.</p></li>
+</ul>
+</div><div class="column" style="width:50%;">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="./images/16-logistic-reg/unnamed-chunk-40-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</div></div>
+<aside class="notes">
+<ul>
+<li>The probabilities in the figure are illustrative.</li>
+<li><span class="math inline">\(P(Y_i=y_i\mid x_i) ={m_i\choose y_i}\pi_i^{y_i}(1-\pi_i)^{m_i-y_i}\)</span>, <span class="math inline">\(E(Y_i\mid x_i)=m_i\pi_i\)</span>, <span class="math inline">\(\mathrm{Var}(Y_i\mid x_i)=m_i\pi_i(1-\pi_i)\)</span>.</li>
+</ul>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="single-vs.-grouped-binary-responses" class="slide level2">
+<h2>Single vs.&nbsp;Grouped Binary Responses</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 39%">
+<col style="width: 29%">
+<col style="width: 31%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Property</th>
+<th style="text-align: left;">Single binary outcome</th>
+<th style="text-align: left;">Grouped binary outcomes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Number of trials</td>
+<td style="text-align: left;"><span class="math inline">\(1\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(m_i\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Response <span class="math inline">\(Y_i\)</span></td>
+<td style="text-align: left;">Success or failure</td>
+<td style="text-align: left;">Number of successes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Possible values</td>
+<td style="text-align: left;"><span class="math inline">\(0,1\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(0,1,\dots,m_i\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Conditional distribution</td>
+<td style="text-align: left;"><span class="math inline">\(\text{Bernoulli}(\pi_i)\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(\text{Binomial}(m_i,\pi_i)\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Conditional mean</td>
+<td style="text-align: left;"><span class="math inline">\(\pi_i\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(m_i\pi_i\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Conditional variance</td>
+<td style="text-align: left;"><span class="math inline">\(\pi_i(1-\pi_i)\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(m_i\pi_i(1-\pi_i)\)</span></td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Observed proportion</td>
+<td style="text-align: left;"><span class="math inline">\(y_i\)</span></td>
+<td style="text-align: left;"><span class="math inline">\(y_i/m_i\)</span></td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Link for success probability</td>
+<td style="text-align: left;">Logit</td>
+<td style="text-align: left;">Logit</td>
+</tr>
+</tbody>
+</table>
+<div class="fragment">
+<div class="alert">
+<p>The response changes from Bernoulli to Binomial, but <span class="math inline">\(E(Y_i/m_i \mid x_i) = \pi_i\)</span>, so we still model <span class="math inline">\(\text{logit}(\pi_i) = {\bf x}_i'\boldsymbol \beta\)</span>. In R: <code>glm(cbind(y, m - y) ~ x, family = binomial)</code>.</p>
+</div>
+<aside class="notes">
+<ul>
+<li>A Bernoulli distribution is the special case <span class="math inline">\(m_i = 1\)</span> of the binomial.</li>
+<li>For grouped outcomes the conditional mean is the expected number of successes, but the expected proportion is still <span class="math inline">\(\pi_i\)</span>.</li>
+</ul>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</div>
+</section>
+<section id="r-lab-strength-of-fastener-lra-13.3" class="slide level2">
+<h2><span class="pink">R Lab</span> <a href="./data/data-prob-13-3.csv">Strength of Fastener</a> (LRA 13.3)</h2>
+<ul>
+<li><p>The compressive strength of an alloy fastener used in aircraft construction is being studied.</p></li>
+<li><p>Ten loads were selected over the range 2500 – 4300 psi and a number of fasteners were tested at those loads.</p></li>
+<li><p>The numbers of fasteners failing at each load were recorded.</p></li>
+</ul>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb50"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb50-1"><a aria-hidden="true" tabindex="-1"></a>fastener <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"./data/data-prob-13-3.csv"</span>)</span>
+<span id="cb50-2"><a aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(fastener) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"load"</span>, <span class="st">"m"</span>, <span class="st">"y"</span>)</span>
+<span id="cb50-3"><a aria-hidden="true" tabindex="-1"></a>fastener</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>   load   m  y
+1  2500  50 10
+2  2700  70 17
+3  2900 100 30
+4  3100  60 21
+5  3300  40 18
+6  3500  85 43
+7  3700  90 54
+8  3900  50 33
+9  4100  80 60
+10 4300  65 51</code></pre>
+</div>
+</div>
+</section>
+<section id="r-lab-binomial-response-logistic-regression" class="slide level2">
+<h2><span class="pink">R Lab</span> Binomial Response Logistic Regression</h2>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb52"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb52-1"><a aria-hidden="true" tabindex="-1"></a>binom_fit <span class="ot">&lt;-</span> <span class="fu">glm</span>(<span class="fu">cbind</span>(y, m <span class="sc">-</span> y) <span class="sc">~</span> load,  <span class="co">#&lt;&lt;</span></span>
+<span id="cb52-2"><a aria-hidden="true" tabindex="-1"></a>                 <span class="at">data =</span> fastener, <span class="at">family =</span> binomial)</span>
+<span id="cb52-3"><a aria-hidden="true" tabindex="-1"></a>binom_summ <span class="ot">&lt;-</span> <span class="fu">summary</span>(binom_fit)</span>
+<span id="cb52-4"><a aria-hidden="true" tabindex="-1"></a>binom_summ<span class="sc">$</span>coef</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>            Estimate Std. Error z value Pr(&gt;|z|)
+(Intercept) -5.33971   0.545693   -9.79 1.30e-22
+load         0.00155   0.000158    9.83 8.45e-23</code></pre>
+</div>
+</div>
+<p><span class="math display">\[\hat{\pi} = \frac{e^{-5.34 + 0.0015x}}{1 + e^{-5.34 + 0.0015x}}\]</span></p>
+<ul>
+<li>Each additional 100 psi multiplies the odds of failure by <span class="math inline">\(e^{100(0.00155)} = 1.17\)</span>.</li>
+<li>The load with a 50% failure probability: <span class="math inline">\(\hat{x}_{50} = -\hat{\beta}_0/\hat{\beta}_1 \approx 3448\)</span> psi.</li>
+</ul>
+<aside class="notes">
+<ul>
+<li><code>cbind(y, m - y)</code>: number of successes (failed fasteners) and number of non-successes at each load.</li>
+<li>The complete test data are shown on the previous slide.</li>
+</ul>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+</section>
+<section id="r-lab-fastener-fit-and-goodness-of-fit" class="slide level2">
+<h2><span class="pink">R Lab</span> Fastener: Fit and Goodness of Fit</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="./images/16-logistic-reg/unnamed-chunk-43-1.png" class="quarto-figure quarto-figure-center" style="width:100.0%"></p>
+</figure>
+</div>
+</div>
+</div>
+</div><div class="column" style="width:50%;">
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb54"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb54-1"><a aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">deviance =</span> <span class="fu">deviance</span>(binom_fit),</span>
+<span id="cb54-2"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">df =</span> <span class="fu">df.residual</span>(binom_fit),</span>
+<span id="cb54-3"><a aria-hidden="true" tabindex="-1"></a>  <span class="at">p_value =</span> <span class="fu">pchisq</span>(<span class="fu">deviance</span>(binom_fit),</span>
+<span id="cb54-4"><a aria-hidden="true" tabindex="-1"></a>                   <span class="fu">df.residual</span>(binom_fit),</span>
+<span id="cb54-5"><a aria-hidden="true" tabindex="-1"></a>                   <span class="at">lower.tail =</span> <span class="cn">FALSE</span>))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>deviance       df  p_value 
+   0.372    8.000    1.000 </code></pre>
+</div>
+</div>
+</div></div>
+<ul>
+<li>With binomial (grouped) data, the residual deviance <span class="math inline">\(\approx \chi^2_{n-p}\)</span> if the model is adequate.</li>
+<li>Deviance <span class="math inline">\(= 0.37\)</span> on 8 df (<span class="math inline">\(p \approx 1\)</span>): <strong>no evidence of lack of fit</strong>.</li>
+</ul>
+</section>
+<section id="other-link-functions" class="slide level2">
+<h2>Other Link Functions</h2>
+<ul>
+<li>Any increasing function <span class="math inline">\(g\)</span> mapping <span class="math inline">\((0, 1)\)</span> to <span class="math inline">\((-\infty, \infty)\)</span> can serve as the link <span class="math inline">\(g(\pi) = {\bf x}'\boldsymbol \beta\)</span>:
+<ul>
+<li><strong>logit</strong>: <span class="math inline">\(\ln\frac{\pi}{1-\pi}\)</span> (odds-ratio interpretation)</li>
+<li><strong>probit</strong>: <span class="math inline">\(\Phi^{-1}(\pi)\)</span> (standard normal quantile)</li>
+<li><strong>complementary log-log</strong>: <span class="math inline">\(\ln[-\ln(1-\pi)]\)</span> (asymmetric)</li>
+</ul></li>
+</ul>
+<div class="cell" data-layout-align="center">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb56"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb56-1"><a aria-hidden="true" tabindex="-1"></a>fits <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">logit =</span> binom_fit,</span>
+<span id="cb56-2"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">probit =</span> <span class="fu">update</span>(binom_fit, <span class="at">family =</span> <span class="fu">binomial</span>(<span class="at">link =</span> <span class="st">"probit"</span>)),</span>
+<span id="cb56-3"><a aria-hidden="true" tabindex="-1"></a>             <span class="at">cloglog =</span> <span class="fu">update</span>(binom_fit, <span class="at">family =</span> <span class="fu">binomial</span>(<span class="at">link =</span> <span class="st">"cloglog"</span>)))</span>
+<span id="cb56-4"><a aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">t</span>(<span class="fu">sapply</span>(fits, <span class="cf">function</span>(f) <span class="fu">c</span>(<span class="fu">coef</span>(f), <span class="at">deviance =</span> <span class="fu">deviance</span>(f), <span class="at">AIC =</span> <span class="fu">AIC</span>(f)))), <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>        (Intercept)    load deviance  AIC
+logit         -5.34 0.00155    0.372 49.1
+probit        -3.27 0.00095    0.437 49.2
+cloglog       -4.19 0.00109    0.687 49.4</code></pre>
+</div>
+</div>
+<ul>
+<li>All three fit the fastener data almost equally well; logit is preferred for its odds-ratio interpretation.</li>
+</ul>
+</section>
+<section id="summary" class="slide level2">
+<h2>Summary</h2>
+<ul>
+<li><strong>Multiple logistic regression</strong>: <span class="math inline">\(\text{logit}(\pi) = {\bf x}'\boldsymbol \beta\)</span>; <span class="math inline">\(e^{\beta_j}\)</span> is the odds ratio for <span class="math inline">\(x_j\)</span> holding the others fixed.</li>
+<li>No interaction on the <strong>log-odds</strong> scale still means interaction on the <strong>probability</strong> scale.</li>
 <li><strong>Deviance</strong> plays the role of <span class="math inline">\(SS_{Res}\)</span>; nested models are compared with <strong>LR (deviance) tests</strong>, others with AIC.</li>
+<li><strong>Classification</strong>: choose a threshold; report <strong>sensitivity</strong>, <strong>specificity</strong>, accuracy; the ROC curve and <strong>AUC</strong> summarize all thresholds; compare classifiers on <strong>test data</strong>.</li>
 <li><strong>Binomial responses</strong>: <code>glm(cbind(y, m - y) ~ x, family = binomial)</code>; the residual deviance tests goodness of fit.</li>
 <li>Links: logit (odds ratios), probit, complementary log-log.</li>
-<li>Classification: choose a threshold; report <strong>sensitivity</strong>, <strong>specificity</strong>, accuracy; ROC curve and <strong>AUC</strong> summarize all thresholds.</li>
-<li>Compare classifiers on <strong>test data</strong>.</li>
 </ul>
 
 
