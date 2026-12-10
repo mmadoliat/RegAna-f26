@@ -1,0 +1,491 @@
+---
+title: "Homework 6: Categorical Variables, Collinearity, Variable Selection, and Logistic Regression — Solutions"
+subtitle: "MATH 4780 / MSSC 5780 · Fall 2026"
+editor: source
+format:
+  html:
+    toc: true
+    code-copy: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+# Statistical Computing and Data Analysis
+
+The answers below follow the question numbering in `hw-6.qmd`. Questions 1–7 use the **gasoline mileage data** with the two cars that have a missing torque value removed ($n=30$). Questions 3–7 use the **standardized** response and the eight regressors $x_1,x_2,x_3,x_6,x_7,x_8,x_9,x_{10}$. Questions 8–9 use the **`birthwt` data** from `MASS` ($n=189$). Printed values are rounded; R keeps full precision for calculations.
+
+```{r}
+#| label: setup
+#| include: false
+# Locate the data files when rendering from the homework folder or from
+# another location within the course project.
+find_file <- function(f) {
+  candidates <- c(file.path("./data", f), file.path("../hw/data", f),
+                  file.path("./hw/data", f), file.path("../data", f))
+  path <- candidates[file.exists(candidates)][1]
+  if (is.na(path)) stop("Place ", f, " in ./data/ or adjust find_file().")
+  path
+}
+
+# mpg.csv starts with a byte-order mark; fileEncoding = "UTF-8-BOM"
+# keeps the first column name as `y`.
+mpg_all <- read.csv(find_file("mpg.csv"), fileEncoding = "UTF-8-BOM")
+mpg <- na.omit(mpg_all)
+stopifnot(nrow(mpg_all) == 32, nrow(mpg) == 30,
+          all(c("y", paste0("x", 1:11)) %in% names(mpg)))
+
+library(car)
+library(leaps)
+library(MASS)
+
+bw <- birthwt
+bw$smoke <- factor(bw$smoke, labels = c("no", "yes"))
+```
+
+## Categorical Predictors and Interaction on Gasoline Mileage Data
+
+```{r}
+#| label: q0-missing
+# Rows removed by na.omit(): both are missing torque (x3)
+mpg_all[!complete.cases(mpg_all), ]
+table(mpg$x11)                  # 0 = manual, 1 = automatic
+tapply(mpg$x10, mpg$x11, range) # weight range by transmission type
+```
+
+Rows 23 and 25 have a missing torque value, so $n=30$ cars remain: 8 manual and 22 automatic.
+
+## 1. Weight and type of transmission
+
+```{r}
+#| label: q1-fit
+fit1 <- lm(y ~ x10 + x11, data = mpg)
+summary(fit1)
+confint(fit1)
+```
+
+The fitted model is
+
+$$
+\hat y = 39.18 - 0.004765\,x_{10} - 2.544\,x_{11}.
+$$
+
+For $H_0:\beta_{11}=0$ versus $H_1:\beta_{11}\neq0$, $t=-1.23$ on $27$ df with $p=0.23$, so we fail to reject $H_0$ at $\alpha=0.05$. Once vehicle weight is in the model, the type of transmission does **not** significantly affect mileage; the 95% CI for $\beta_{11}$, $(-6.79,\ 1.71)$, includes $0$.
+
+**Interpretation of $b_{11}$.** For two cars of the same weight, an automatic is estimated to get $2.54$ fewer miles per gallon than a manual on average. This difference is not statistically significant. Weight itself is highly significant ($t=-4.81$, $p<0.001$): holding the transmission type fixed, each additional 1000 lb lowers the mean mileage by about $4.8$ mpg. The model explains $R^2=0.742$ of the variation in mileage.
+
+This additive model forces the two transmission types to have the **same slope** in weight, which Question 2 shows is not appropriate.
+
+## 2. Interaction between weight and transmission type
+
+```{r}
+#| label: q2-fit
+fit2 <- lm(y ~ x10 * x11, data = mpg)
+summary(fit2)
+
+b <- coef(fit2)
+c(manual_int = b[[1]],          manual_slope = b[[2]],
+  auto_int   = b[[1]] + b[[3]], auto_slope   = b[[2]] + b[[4]])
+
+# Weight at which the two fitted lines cross
+unname(-b[3] / b[4])
+```
+
+a. With $x_{11}=0$ and $x_{11}=1$, the fitted lines are
+
+$$
+\begin{aligned}
+\text{Manual } (x_{11}=0):\quad & \hat y = 59.29 - 0.01291\,x_{10},\\
+\text{Automatic } (x_{11}=1):\quad & \hat y = (59.29-27.73) + (-0.01291+0.00939)\,x_{10} = 31.56 - 0.00351\,x_{10}.
+\end{aligned}
+$$
+
+```{r}
+#| label: q2-plot
+#| fig-width: 7
+#| fig-height: 5
+cols <- c("darkorange", "steelblue")
+plot(y ~ x10, data = mpg, pch = ifelse(x11 == 1, 16, 17),
+     col = cols[x11 + 1],
+     xlab = "Weight, x10 (lb)", ylab = "Miles per gallon, y",
+     main = "Mileage vs weight by transmission type")
+w_man  <- seq(min(mpg$x10[mpg$x11 == 0]), max(mpg$x10[mpg$x11 == 0]), length = 50)
+w_auto <- seq(min(mpg$x10[mpg$x11 == 1]), max(mpg$x10[mpg$x11 == 1]), length = 50)
+lines(w_man,  b[1] + b[2] * w_man, col = cols[1], lwd = 2)
+lines(w_auto, (b[1] + b[3]) + (b[2] + b[4]) * w_auto, col = cols[2], lwd = 2)
+legend("topright", c("Manual (x11 = 0)", "Automatic (x11 = 1)"),
+       col = cols, pch = c(17, 16), lwd = 2, bty = "n")
+```
+
+Each line is drawn only over the observed weights for that transmission type.
+
+b. For $H_0:\beta_{12}=0$ versus $H_1:\beta_{12}\neq0$, the $t$ test gives $t=4.04$ on $26$ df, $p=0.0004$. The equivalent partial $F$ test comparing the models of Questions 1 and 2 is below.
+
+```{r}
+#| label: q2-anova
+anova(fit1, fit2)
+```
+
+$F=16.35$ on $1$ and $26$ df ($F=t^2$), $p=0.0004$, so the interaction term is needed. Adding it raises $R^2$ from $0.742$ to $0.842$ and lowers $s$ from $3.30$ to $2.63$ mpg.
+
+**Conclusions.** The effect of the transmission type depends on the weight of the car, so it cannot be summarized by one number.
+
+- **Manual cars** lose about $12.9$ mpg per additional 1000 lb.
+- **Automatic cars** lose only about $3.5$ mpg per additional 1000 lb.
+- The lines cross at about $2950$ lb. Below that weight, manual cars are predicted to get better mileage; above it, automatic cars are.
+
+In Question 1, these opposite differences averaged out, which is why the transmission type looked insignificant there. Two caveats: the manual cars in the data weigh 1905–3365 lb and the automatics 3020–5430 lb, so the two groups overlap only between about 3000 and 3400 lb. Comparisons outside that range extrapolate one of the lines. Also, with only 8 manual cars, the manual line is estimated from few points.
+
+**Interpretation of the parameters.**
+
+- $b_0=59.29$: the fitted mpg of a manual car of weight $0$. It is not meaningful by itself; it only anchors the manual line.
+- $b_{10}=-0.0129$: the change in mean mpg per additional pound **for manual cars** ($-12.9$ mpg per 1000 lb).
+- $b_{11}=-27.73$: the difference in intercepts (automatic minus manual), that is, the difference in mean mpg at weight $0$. Because of the interaction, it is not the transmission effect at realistic weights. At weight $x_{10}$, the automatic-minus-manual difference is $b_{11}+b_{12}x_{10}=-27.73+0.00939\,x_{10}$; for example, $+0.45$ mpg at 3000 lb and $+9.85$ mpg at 4000 lb.
+- $b_{12}=0.00939$: the difference in slopes (automatic minus manual). Mileage drops $9.4$ mpg per 1000 lb more slowly for automatic cars than for manual cars.
+
+## Collinearity and Variable Selection
+
+```{r}
+#| label: q3-data
+vars <- c("x1", "x2", "x3", "x6", "x7", "x8", "x9", "x10")
+mpg_s <- as.data.frame(scale(mpg[, c("y", vars)]))
+round(colMeans(mpg_s), 10)        # all 0
+round(apply(mpg_s, 2, sd), 10)    # all 1
+```
+
+## 3. Correlation matrix of the regressors
+
+```{r}
+#| label: q3-cor
+R <- cor(mpg_s[, vars])
+round(R, 3)
+
+# Most strongly correlated pairs
+R_up <- R
+R_up[lower.tri(R_up, diag = TRUE)] <- NA
+ord <- order(abs(R_up), decreasing = TRUE, na.last = NA)[1:8]
+idx <- arrayInd(ord, dim(R))
+data.frame(var1 = vars[idx[, 1]], var2 = vars[idx[, 2]], r = round(R_up[ord], 3))
+```
+
+Yes, the correlation matrix strongly suggests collinearity. Many pairwise correlations are above $0.9$ in absolute value. The strongest are
+
+- displacement and torque, $r_{13}=0.989$;
+- horsepower and torque, $r_{23}=0.964$;
+- length and weight, $r_{8,10}=0.955$;
+- displacement and weight, $r_{1,10}=0.952$;
+- torque and weight, $r_{3,10}=0.943$;
+- displacement and horsepower, $r_{12}=0.941$.
+
+Engine size (displacement, horsepower, torque) and car size (length, width, weight) are tightly linked, because bigger cars have bigger engines. The number of transmission speeds $x_7$ is negatively correlated with all of them (e.g., $r_{17}=-0.772$). Only the carburetor barrels $x_6$ are relatively weakly related to the others.
+
+Pairwise correlations can only detect near-linear dependencies between **two** regressors. The VIFs and eigenvalues in Questions 4–5 check for dependencies involving several regressors.
+
+## 4. Full model and variance inflation factors
+
+```{r}
+#| label: q4-vif
+fit_full <- lm(y ~ ., data = mpg_s)
+summary(fit_full)
+round(vif(fit_full), 2)
+```
+
+There is strong evidence of collinearity. Using the guideline that $\text{VIF}>10$ indicates a problem:
+
+| Regressor | $x_1$ | $x_2$ | $x_3$ | $x_6$ | $x_7$ | $x_8$ | $x_9$ | $x_{10}$ |
+|:--|--:|--:|--:|--:|--:|--:|--:|--:|
+| VIF | 113.5 | 33.9 | 115.9 | 4.6 | 4.3 | 18.2 | 7.5 | 78.6 |
+
+- **Most affected:** torque $x_3$ (115.9), displacement $x_1$ (113.5), weight $x_{10}$ (78.6), horsepower $x_2$ (33.9) and length $x_8$ (18.2). For $x_1$, $R_1^2=1-1/113.5=0.991$: displacement is almost a linear combination of the other regressors, and the variance of $b_1$ is inflated more than 100-fold.
+- **Not seriously affected:** $x_6$, $x_7$ and $x_9$ have VIFs below 10.
+
+The symptoms of collinearity appear in the fit. The overall $F$ test is highly significant ($F=10.59$ on $8$ and $21$ df, $p<0.0001$, $R^2=0.801$), yet **no** individual $t$ test is significant (all $p>0.30$). Several coefficients also have counterintuitive signs; for example, torque has a positive coefficient although mileage falls sharply as torque increases ($r_{y3}=-0.85$).
+
+## 5. Eigensystem analysis
+
+```{r}
+#| label: q5-eigen
+e <- eigen(R)
+lambda <- setNames(e$values, paste0("lambda", 1:8))
+round(lambda, 5)
+
+# Condition number and condition indices
+kappa_R <- max(lambda) / min(lambda)
+kappa_R
+round(max(lambda) / lambda, 1)
+
+# Eigenvectors for the two smallest eigenvalues
+V <- e$vectors
+rownames(V) <- vars
+round(V[, 7:8, drop = FALSE], 3)
+```
+
+The eigenvalues of the correlation matrix are
+
+$$
+6.351,\ 0.928,\ 0.441,\ 0.130,\ 0.0955,\ 0.0379,\ 0.0119,\ 0.0041,
+$$
+
+so the condition number is
+
+$$
+\kappa=\frac{\lambda_{\max}}{\lambda_{\min}}=\frac{6.351}{0.0041}\approx 1550 .
+$$
+
+Since $\kappa>1000$, the collinearity is **severe**. The condition indices $\kappa_j=\lambda_{\max}/\lambda_j$ exceed 100 for three eigenvalues (167, 536 and 1550), so there is more than one near-linear dependence. (If $\kappa$ is defined with square roots, $\sqrt{1550}=39.4$, and the conclusion is the same.)
+
+Each small eigenvalue $\lambda_j$ identifies a near-linear dependence $\sum_k v_{kj}\,z_k\approx0$ among the standardized regressors $z_k$, where $\mathbf v_j$ is its eigenvector. The large elements of $\mathbf v_j$ show which regressors are involved. The signs of an eigenvector are arbitrary; only the relative signs matter.
+
+- **Smallest eigenvalue, $\lambda_8=0.0041$.** The eigenvector is approximately
+
+  $$
+  0.648\,z_1 - 0.600\,z_3 - 0.372\,z_{10} + 0.223\,z_2 + 0.152\,z_8 \approx 0,
+  $$
+
+  with the other elements below $0.07$ in absolute value. The dominant pair is **displacement $x_1$ and torque $x_3$**, with roughly equal weights and opposite signs: $z_1\approx z_3$. This is the $0.989$ correlation from Question 3, with weight, horsepower and length also involved.
+
+- **Second smallest eigenvalue, $\lambda_7=0.0119$.** The eigenvector is approximately
+
+  $$
+  0.692\,z_{10} - 0.560\,z_3 + 0.311\,z_2 - 0.244\,z_8 - 0.158\,z_1 \approx 0 .
+  $$
+
+  This dependence ties **weight $x_{10}$** to torque, horsepower and length. Heavier cars have more torque and are longer.
+
+**Source of collinearity.** The collinearity comes from the regressors themselves, not from the way the model is written: engine-size variables (displacement, horsepower, torque) and car-size variables (weight, length) all measure, in effect, "how big the car is." Centering or scaling cannot remove it. This is the reason the coefficients in Question 4 are unstable and have large standard errors. The remedies are to use a subset of the regressors (Questions 6–7), collect data that break the pattern, or use a biased method such as ridge or principal component regression.
+
+## 6. All-possible regressions
+
+```{r}
+#| label: q6-subsets
+all_fit <- regsubsets(y ~ ., data = mpg_s, nvmax = 8)
+s <- summary(all_fit)
+n <- nrow(mpg_s)
+p <- 2:9  # number of parameters, including the intercept
+
+# AIC on the same scale as extractAIC()/step(): n log(SSres/n) + 2p
+aic <- n * log(s$rss / n) + 2 * p
+
+best <- data.frame(p = p, s$outmat, R2 = round(s$rsq, 4),
+                   adjR2 = round(s$adjr2, 4), Cp = round(s$cp, 2),
+                   AIC = round(aic, 2), BIC = round(s$bic, 2),
+                   check.names = FALSE)
+best
+```
+
+```{r}
+#| label: q6-plot
+#| fig-width: 10
+#| fig-height: 3.6
+par(mfrow = c(1, 3))
+plot(p, s$adjr2, type = "b", pch = 16, xlab = "p (parameters)",
+     ylab = expression(R[adj]^2), main = "Adjusted R-squared")
+plot(p, s$cp, type = "b", pch = 16, xlab = "p (parameters)",
+     ylab = expression(C[p]), main = "Mallows' Cp")
+abline(0, 1, lty = 2)
+plot(p, s$bic, type = "b", pch = 16, xlab = "p (parameters)",
+     ylab = "BIC", main = "BIC")
+par(mfrow = c(1, 1))
+```
+
+The best subset of each size is shown in the table. The criteria point to different models, but they agree that a **small** model is enough:
+
+| Best subset | $R^2$ | $R^2_{\text{adj}}$ | $C_p$ | AIC | BIC |
+|:--|--:|--:|--:|--:|--:|
+| $x_1$ | 0.761 | 0.752 | **−0.70** | **−39.92** | **−36.10** |
+| $x_1, x_6$ | 0.774 | 0.757 | −0.12 | −39.65 | −34.43 |
+| $x_7, x_8, x_{10}$ | 0.789 | **0.764** | 0.34 | −39.65 | −33.03 |
+| all eight | 0.801 | 0.726 | 9.00 | −31.51 | −17.88 |
+
+- $R^2_{\text{adj}}$ is largest for $x_7,x_8,x_{10}$ ($0.764$), but it is nearly flat between one and five regressors (0.752 to 0.764).
+- Mallows' $C_p$ is smallest for the one-variable model $x_1$ ($C_p=-0.70$). The models with one to three regressors all have $C_p\le p$, so none shows evidence of bias.
+- AIC and BIC are both smallest for the model with displacement $x_1$ alone.
+
+**Chosen model.** I would choose
+
+$$
+\hat y^{*} = -0.872\,x_1^{*}\qquad(\text{standardized; } t=-9.43,\ p<0.001),
+$$
+
+the model with **displacement only**. It is best by $C_p$, AIC and BIC; its $R^2_{\text{adj}}$ is within $0.012$ of the largest; and it avoids collinearity entirely. Adding more regressors raises $R^2$ by at most $0.04$ (to $0.801$ with all eight). Displacement acts as a proxy for the whole "size of the car" group, so the other size variables add little once it is in the model.
+
+Other choices are acceptable if justified with the criteria. For example, $x_7,x_8,x_{10}$ maximizes $R^2_{\text{adj}}$, but its regressors are highly collinear (the VIFs of $x_8$ and $x_{10}$ are 11.6 and 13.2 within that model), and $x_7$ is not significant ($p=0.16$).
+
+## 7. Stepwise regression
+
+```{r}
+#| label: q7-step
+null_fit <- lm(y ~ 1, data = mpg_s)
+
+# Stepwise (both directions), starting from the intercept-only model
+step_both <- step(null_fit, scope = formula(fit_full), direction = "both", trace = 0)
+formula(step_both)
+
+# Backward elimination, starting from the full model
+step_back <- step(fit_full, direction = "backward", trace = 0)
+formula(step_back)
+
+summary(step_back)$coefficients
+```
+
+**Stepwise regression** (both directions, by AIC, starting from the intercept-only model) enters displacement $x_1$ first ($t=-9.43$). No other regressor then lowers the AIC, so the procedure stops with $y\sim x_1$, **the same model chosen in Question 6**. Stepwise selection based on $p$-values gives the same result: with $x_1$ in the model, no other regressor has a partial $t$ test with $p<0.15$ ($x_6$ is the best candidate, at $p=0.22$).
+
+**Backward elimination**, starting from all eight regressors, ends at a **different** model, $y\sim x_8+x_{10}$ (length and weight). It removes $x_7, x_2, x_3, x_9, x_6$ and finally $x_1$. With $p$-value-based backward elimination at $p_{\text{remove}}=0.3$ (the default in `olsrr::ols_step_backward_p()`), it stops one step earlier, at $x_1,x_8,x_{10}$.
+
+**Why the approaches can disagree.**
+
+- Stepwise methods examine only one path through the $2^8=256$ possible models and add or remove one variable at a time, so where they start matters. All-possible regressions compares every model of each size.
+- With highly collinear regressors, the partial contribution of a variable depends heavily on what else is in the model. Forward selection enters $x_1$, and because $x_1$ is so strongly correlated with $x_3$, $x_{10}$ and the others ($r\ge0.94$), none of them adds anything afterwards. Backward elimination starts from the full model, where every coefficient has a hugely inflated standard error (Question 4); at that stage, $x_1$ looks unimportant ($p=0.30$), and the order of removal is nearly arbitrary.
+- In such data, several quite different models fit almost equally well. Here $x_1$ alone and $x_8+x_{10}$ have $R^2_{\text{adj}}=0.752$ and $0.755$ and AIC $=-39.92$ and $-39.32$. Small changes in the data or in the entry/removal thresholds can switch the selected model, so no single "best" model should be over-interpreted.
+
+## Logistic Regression on Low Birth Weight Data
+
+## 8. Logistic regression fit
+
+```{r}
+#| label: q8-fit
+fit_lr <- glm(low ~ lwt + smoke, family = binomial, data = bw)
+summary(fit_lr)
+
+# Odds ratios with 95% Wald confidence intervals
+round(exp(cbind(OR = coef(fit_lr), confint.default(fit_lr))), 4)
+
+# Odds ratio for a 10-lb increase in mother's weight
+unname(exp(10 * coef(fit_lr)["lwt"]))
+```
+
+a. The fitted model is
+
+$$
+\log\left(\frac{\hat\pi}{1-\hat\pi}\right) = 0.622 - 0.01332\,\texttt{lwt} + 0.6767\,\texttt{smokeyes}.
+$$
+
+| Term | Estimate | SE | $z$ | $p$-value | Conclusion at $\alpha=0.05$ |
+|:--|--:|--:|--:|--:|:--|
+| `lwt` | −0.01332 | 0.00609 | −2.19 | 0.029 | significant |
+| `smokeyes` | 0.6767 | 0.3247 | 2.08 | 0.037 | significant |
+
+For each regressor, the Wald test of $H_0:\beta_j=0$ is rejected at $\alpha=0.05$. Both the mother's weight and her smoking status are significantly associated with the probability of a low birth weight baby, each adjusted for the other.
+
+b. The estimated odds ratios are
+
+- $e^{b_1}=e^{-0.01332}=0.987$ (95% CI $0.975$ to $0.999$). Holding smoking status fixed, each additional pound of the mother's weight multiplies the odds of a low birth weight baby by $0.987$, that is, lowers the odds by about $1.3\%$. For a 10-lb increase, the odds ratio is $e^{10b_1}=0.875$, a $12.5\%$ decrease in the odds.
+- $e^{b_2}=e^{0.6767}=1.97$ (95% CI $1.04$ to $3.72$). For mothers of the same weight, the odds of a low birth weight baby for a mother who smokes are about **twice** (1.97 times) the odds for a mother who does not smoke.
+
+These are observational data, so the odds ratios describe associations, not causal effects. Note also that an odds ratio of 1.97 does not mean the **probability** doubles; see Question 9.
+
+## 9. Predicted probabilities
+
+```{r}
+#| label: q9-predict
+new_mom <- data.frame(lwt = 120, smoke = factor(c("no", "yes"), levels = c("no", "yes")))
+p_hat <- predict(fit_lr, newdata = new_mom, type = "response")
+p_hat
+
+# Check by hand: pi = 1 / (1 + exp(-eta))
+b_lr <- coef(fit_lr)
+c(no  = plogis(b_lr[[1]] + b_lr[[2]] * 120),
+  yes = plogis(b_lr[[1]] + b_lr[[2]] * 120 + b_lr[[3]]))
+```
+
+For a mother who weighs 120 pounds:
+
+a. **Does not smoke:** $\hat\eta=0.622-0.01332(120)=-0.976$, so $\hat\pi=1/(1+e^{0.976})=0.274$.
+
+b. **Smokes:** $\hat\eta=-0.976+0.677=-0.299$, so $\hat\pi=1/(1+e^{0.299})=0.425$.
+
+The estimated probability of a low birth weight baby is $0.27$ for the nonsmoker and $0.43$ for the smoker. (Check: the odds are $0.377$ and $0.742$, with ratio $0.742/0.377=1.97=e^{b_2}$.)
+
+```{r}
+#| label: q9-plot
+#| fig-width: 7
+#| fig-height: 5
+lwt_grid <- seq(80, 250, by = 1)
+p_no  <- predict(fit_lr, data.frame(lwt = lwt_grid, smoke = "no"),  type = "response")
+p_yes <- predict(fit_lr, data.frame(lwt = lwt_grid, smoke = "yes"), type = "response")
+
+plot(lwt_grid, p_yes, type = "l", lwd = 2, col = "firebrick", ylim = c(0, 1),
+     xlab = "Mother's weight at last menstrual period, lwt (lb)",
+     ylab = "Estimated P(low birth weight)",
+     main = "Estimated probability of low birth weight")
+lines(lwt_grid, p_no, lwd = 2, col = "steelblue", lty = 2)
+# Observed responses, jittered, colored by smoking status
+points(bw$lwt, jitter(bw$low, amount = 0.02), pch = 16, cex = 0.6,
+       col = ifelse(bw$smoke == "yes", adjustcolor("firebrick", 0.4),
+                    adjustcolor("steelblue", 0.4)))
+legend("topright", c("Smoker", "Nonsmoker"), col = c("firebrick", "steelblue"),
+       lty = c(1, 2), lwd = 2, bty = "n")
+
+round(cbind(lwt = c(80, 120, 250),
+            nonsmoker = predict(fit_lr, data.frame(lwt = c(80, 120, 250), smoke = "no"), type = "response"),
+            smoker    = predict(fit_lr, data.frame(lwt = c(80, 120, 250), smoke = "yes"), type = "response")), 3)
+```
+
+The plot shows:
+
+- **Both curves decrease** with the mother's weight. Lighter mothers have a higher estimated probability of a low birth weight baby: from $0.39$ at 80 lb to $0.06$ at 250 lb for nonsmokers, and from $0.56$ to $0.12$ for smokers.
+- **The smokers' curve is always above** the nonsmokers' curve. At every weight, smoking raises the estimated probability.
+- **The curves are not parallel on the probability scale.** The two curves differ by a constant ($b_2=0.677$) on the logit scale, which is the constant odds ratio of $1.97$. On the probability scale, however, the gap is largest where the probabilities are near $0.5$ (about $0.17$ at 80 lb) and shrinks as the probabilities approach $0$ (about $0.05$ at 250 lb).
+- The curves are S-shaped pieces of the logistic function and always stay between $0$ and $1$ (see Question 10c). Most mothers weigh 100–160 lb, so the curves are estimated less precisely near the ends of the plotted range.
+
+# Mathematical Derivation and Reasoning
+
+## 10. Properties of the simple logistic regression model
+
+Let $\eta=\beta_0+\beta_1x$, so that $\pi(x)=\dfrac{e^{\eta}}{1+e^{\eta}}$.
+
+### a. The logit is linear in $x$
+
+First,
+
+$$
+1-\pi(x)=1-\frac{e^{\eta}}{1+e^{\eta}}=\frac{1+e^{\eta}-e^{\eta}}{1+e^{\eta}}=\frac{1}{1+e^{\eta}} .
+$$
+
+So the odds are
+
+$$
+\frac{\pi(x)}{1-\pi(x)}=\frac{e^{\eta}/(1+e^{\eta})}{1/(1+e^{\eta})}=e^{\eta}=e^{\beta_0+\beta_1x},
+$$
+
+and taking logarithms,
+
+$$
+\log\left(\frac{\pi(x)}{1-\pi(x)}\right)=\beta_0+\beta_1x .
+$$
+
+### b. The odds ratio is $e^{\beta_1}$
+
+From part (a), the odds at $x$ are $e^{\beta_0+\beta_1x}$, so
+
+$$
+\frac{\pi(x+1)/\left[1-\pi(x+1)\right]}{\pi(x)/\left[1-\pi(x)\right]}
+=\frac{e^{\beta_0+\beta_1(x+1)}}{e^{\beta_0+\beta_1x}}
+=e^{\beta_0+\beta_1x+\beta_1-\beta_0-\beta_1x}
+=e^{\beta_1}.
+$$
+
+The result does not involve $x$.
+
+**Meaning.** A one-unit increase in $x$ multiplies the odds of $y=1$ by $e^{\beta_1}$, **no matter where we start**. So $\beta_1$ is the change in the log-odds per unit of $x$, and $e^{\beta_1}$ is a single, constant odds ratio. If $\beta_1>0$ the odds increase ($e^{\beta_1}>1$), if $\beta_1<0$ they decrease, and $\beta_1=0$ means $x$ has no effect. More generally, a $c$-unit increase multiplies the odds by $e^{c\beta_1}$.
+
+The effect is constant on the odds scale, not the probability scale. The change in $\pi(x)$ for a one-unit increase in $x$ does depend on $x$: since $\dfrac{d\pi}{dx}=\beta_1\pi(x)\left[1-\pi(x)\right]$, it is largest when $\pi(x)=0.5$ and small when $\pi(x)$ is near $0$ or $1$. This is what we saw in Question 9.
+
+### c. $0<\pi(x)<1$ for every $x$
+
+For every real $x$, $e^{\eta}>0$. Therefore
+
+$$
+\pi(x)=\frac{e^{\eta}}{1+e^{\eta}}>0,
+\qquad\text{and}\qquad
+\pi(x)=\frac{e^{\eta}}{1+e^{\eta}}<\frac{1+e^{\eta}}{1+e^{\eta}}=1,
+$$
+
+since the numerator is strictly smaller than the denominator. Also, $\pi(x)\to1$ as $\eta\to\infty$ and $\pi(x)\to0$ as $\eta\to-\infty$, so the curve approaches but never reaches the bounds.
+
+**Why the logistic model is more appropriate.** For a binary response, $E(y\mid x)=P(y=1\mid x)=\pi(x)$ is a probability, so it must lie in $[0,1]$.
+
+- **Range.** The linear model $\pi(x)=\beta_0+\beta_1x$ is unbounded whenever $\beta_1\neq0$, so for $x$ large or small enough it gives "probabilities" below $0$ or above $1$, which are impossible. The logistic model always gives valid probabilities.
+- **Shape.** Probabilities typically change slowly near $0$ and $1$ and fastest in between, which the S-shaped logistic curve captures, while a straight line forces a constant rate of change.
+- **Error assumptions.** With a binary $y$, the errors of a linear model can take only two values, so they are not normal, and their variance $\pi(x)\left[1-\pi(x)\right]$ changes with $x$, which violates the constant-variance assumption of least squares. Logistic regression models $y$ as Bernoulli and is fitted by maximum likelihood, so it handles both features directly.
